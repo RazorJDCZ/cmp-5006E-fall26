@@ -1,0 +1,20 @@
+services:
+  secretaria:
+    build: .
+    image: secretaria:v0
+    ports:
+      - "127.0.0.1:8000:8000"     # solo localhost: nunca expuesto a la red
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      LLM_BACKEND: ${LLM_BACKEND:-ollama}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:3b}
+      EMBED_BACKEND: ${EMBED_BACKEND:-ollama}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      SHOW_TRACE: ${SHOW_TRACE:-0}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # para llegar a Ollama del host en Linux
+    volumes:
+      - "${SECRETARIA_DATA:-secretaria-data}:/srv/var"
+
+volumes:
+  secretaria-data:

@@ -1,0 +1,33 @@
+# Comandos de SecretarIA. Usa .venv si existe; si no, el python3 del sistema.
+PY := $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
+OLLAMA_URL ?= http://localhost:11434
+
+.PHONY: install test check-ollama pull-models seed reset run run-mock
+
+install:
+	python3 -m venv .venv
+	.venv/bin/pip install -r requirements-dev.txt
+
+test:
+	$(PY) -m pytest -q
+
+check-ollama:
+	@curl -sf $(OLLAMA_URL)/api/tags >/dev/null && echo "Ollama responde en $(OLLAMA_URL)" || (echo "Ollama NO responde en $(OLLAMA_URL)"; exit 1)
+	@curl -s $(OLLAMA_URL)/api/tags | grep -q qwen2.5 && echo "  qwen2.5: OK" || echo "  falta qwen2.5:3b (make pull-models)"
+	@curl -s $(OLLAMA_URL)/api/tags | grep -q nomic-embed-text && echo "  nomic-embed-text: OK" || echo "  falta nomic-embed-text (make pull-models)"
+
+pull-models:
+	ollama pull qwen2.5:3b
+	ollama pull nomic-embed-text
+
+seed:
+	$(PY) -m app.seed
+
+reset:
+	$(PY) -m app.seed --reset
+
+run:
+	LLM_BACKEND=ollama EMBED_BACKEND=ollama OLLAMA_URL=$(OLLAMA_URL) $(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+run-mock:
+	LLM_BACKEND=mock EMBED_BACKEND=hash $(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8000

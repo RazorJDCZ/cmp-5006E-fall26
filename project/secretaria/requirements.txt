@@ -1,0 +1,6 @@
+# Versiones fijadas a propósito (semana 8: cadena de suministro).
+fastapi==0.165.0
+uvicorn==0.54.0
+python-multipart==0.0.32
+pypdf==6.17.0
+numpy==2.5.3
