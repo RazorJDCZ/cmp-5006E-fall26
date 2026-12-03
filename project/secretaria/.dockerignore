@@ -1,0 +1,11 @@
+var/
+results/
+tests/
+attacks/
+.git/
+.venv/
+archive/
+docs/
+scripts/
+__pycache__/
+.pytest_cache/

@@ -34,7 +34,12 @@ ROOT = Path(__file__).resolve()
 while ROOT != ROOT.parent and not (ROOT / "seclab").is_dir():
     ROOT = ROOT.parent
 APP_DIR = ROOT / "labs" / "vuln-web" / "app"
-GROUND_TRUTH_FILE = ROOT / "projects" / "duel-2-web" / "ground_truth.json"
+DUEL_GROUND_TRUTH_FILE = ROOT / "projects" / "duel-2-web" / "ground_truth.json"
+STUDIO_GROUND_TRUTH_FILE = ROOT / "studios" / "week-06" / "ground_truth.json"
+# The Duel-2 fixture is not present in every course checkout.  Week 6 ships an
+# identical local copy so the laptop-only studio remains runnable on its own.
+GROUND_TRUTH_FILE = (DUEL_GROUND_TRUTH_FILE if DUEL_GROUND_TRUTH_FILE.exists()
+                     else STUDIO_GROUND_TRUTH_FILE)
 sys.path.insert(0, str(APP_DIR))
 
 import vulnweb_app as vulnweb  # noqa: E402  (the target under test)

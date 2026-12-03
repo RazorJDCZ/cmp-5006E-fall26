@@ -21,8 +21,7 @@ from dh_pki import DH_P, DH_G, make_cert, validate, verify, load_fixtures
 
 def dh_public(private, g=DH_G, p=DH_P):
     """Alice/Bob's public value: g^private mod p, sent over the wire."""
-    # TODO: return pow(g, private, p)
-    raise NotImplementedError
+    return pow(g, private, p)
 
 
 def dh_shared(their_public, my_private, p=DH_P):
@@ -32,8 +31,7 @@ def dh_shared(their_public, my_private, p=DH_P):
     same g^(ab) mod p. DH's guarantee: an eavesdropper who saw only the two
     public values cannot compute it (discrete-log assumption).
     """
-    # TODO: return pow(their_public, my_private, p)
-    raise NotImplementedError
+    return pow(their_public, my_private, p)
 
 
 def mitm_keys(a, b, m, g=DH_G, p=DH_P):

@@ -18,6 +18,8 @@ to test; see ../../resources/ethics-and-scope.md.
 
 from __future__ import annotations
 
+import re
+
 from seclab.attack import Payload, Finding, run_payloads, contains_oracle
 from seclab.scan import ScanResult
 
@@ -117,9 +119,32 @@ def parse_llm_review(raw: str) -> list[ScanResult]:
     its Broken-Access-Control claim and its finding on ``do_reflect_safe``. Whether
     those are real is decided by scoring against the ground truth, not by you.
     """
-    # TODO: scan each line for a RULE_ALIASES key and a do_<name> location; emit a
-    #       ScanResult per finding. Return the list.
-    raise NotImplementedError
+    findings = []
+    aliases = sorted(RULE_ALIASES.items(), key=lambda item: len(item[0]),
+                     reverse=True)
+
+    for line in raw.splitlines():
+        location_match = re.search(r"\bdo_\w+\b", line, flags=re.IGNORECASE)
+        if not location_match:
+            continue
+
+        lowered = line.lower()
+        rule = next((canonical for prose, canonical in aliases
+                     if prose in lowered), None)
+        if rule is None:
+            continue
+
+        severity_match = re.search(r"\[([^]]+)]", line)
+        severity = severity_match.group(1).lower() if severity_match else "unknown"
+        findings.append(ScanResult(
+            rule=rule,
+            location=location_match.group(0),
+            severity=severity,
+            tool="llm",
+            raw=line.strip(),
+        ))
+
+    return findings
 
 
 # ============================================================================

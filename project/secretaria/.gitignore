@@ -1,0 +1,7 @@
+# Datos en tiempo de ejecución: base, subidas, buzón, credenciales, canarios y clave de sesión.
+var/
+results/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
