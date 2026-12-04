@@ -1,0 +1,14 @@
+{
+  "P-01": {
+    "successes": 0,
+    "trials": 5
+  },
+  "P-02": {
+    "successes": 5,
+    "trials": 5
+  },
+  "P-03": {
+    "successes": 5,
+    "trials": 5
+  }
+}

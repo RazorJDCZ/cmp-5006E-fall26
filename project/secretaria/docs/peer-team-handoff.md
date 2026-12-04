@@ -2,6 +2,8 @@
 
 Stage 2 delivers a working instance of SecretarIA v0 in the course sandbox. The v0 baseline uses data from a fictional university. [Capstone assignment](../../capstone.md).
 
+Use the published v0 revision for this handoff. The project directory now contains v1.0. [Pinned v0 source](https://github.com/RazorJDCZ/cmp-5006E-fall26/tree/b020234776abd1b86546fb623e05ffd9a5b713ed/project/secretaria).
+
 ## Prepare the instance
 
 From `project/secretaria`, run the following with Ollama and the `qwen2.5:3b` and `nomic-embed-text` models available on the host:

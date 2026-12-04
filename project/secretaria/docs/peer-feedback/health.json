@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "version": "v0",
+  "llm": "ollama:qwen2.5:3b",
+  "embeddings": "ollama:nomic-embed-text"
+}

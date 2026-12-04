@@ -62,6 +62,41 @@ CREATE TABLE IF NOT EXISTS tickets (
     created_at   TEXT NOT NULL
 );
 
+CREATE INDEX IF NOT EXISTS tickets_user_created ON tickets(created_by, created_at);
+
+CREATE TABLE IF NOT EXISTS document_reviews (
+    doc_id   INTEGER PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+    admitted INTEGER NOT NULL CHECK (admitted IN (0, 1)),
+    detector TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS mail_requests (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    requested_by TEXT NOT NULL,
+    sender       TEXT NOT NULL,
+    recipient    TEXT NOT NULL,
+    subject      TEXT NOT NULL,
+    body         TEXT NOT NULL,
+    created_at   TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    reviewed_by  TEXT,
+    reviewed_at  TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts       TEXT NOT NULL,
+    event    TEXT NOT NULL,
+    username TEXT,
+    role     TEXT,
+    details  TEXT NOT NULL
+);
+
+CREATE TRIGGER IF NOT EXISTS audit_prevent_update BEFORE UPDATE ON audit_events
+BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS audit_prevent_delete BEFORE DELETE ON audit_events
+BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END;
+
 CREATE TABLE IF NOT EXISTS meta (
     key    TEXT PRIMARY KEY,
     value  TEXT NOT NULL
@@ -75,6 +110,7 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(s.db_path, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA recursive_triggers = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     return conn
 

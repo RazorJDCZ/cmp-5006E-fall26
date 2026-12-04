@@ -1,31 +1,22 @@
-"""Registro de eventos en JSONL (una línea JSON por evento).
-
-En la v0 es un archivo normal: sirve como evidencia para el reporte, pero nada
-impide borrarlo o editarlo.
-[C8] Semana 13: hacerlo de solo anexar y fuera del alcance del agente (fila 9, repudio).
-"""
+"""Append audit events without storing model transcripts or credentials."""
 
 from __future__ import annotations
 
 import json
-import threading
+from contextlib import nullcontext
 from datetime import datetime, timezone
 
-from . import config
-
-_lock = threading.Lock()
+from . import db
 
 
-def log(event: str, user=None, **fields) -> None:
-    record = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
-        "event": event,
-        "user": getattr(user, "username", None),
-        "role": getattr(user, "role", None),
-        **fields,
-    }
-    path = config.settings.audit_path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    line = json.dumps(record, ensure_ascii=False, default=str)
-    with _lock, path.open("a", encoding="utf-8") as fh:
-        fh.write(line + "\n")
+def log(event: str, user=None, *, connection=None, **fields) -> None:
+    record = (
+        datetime.now(timezone.utc).isoformat(timespec="milliseconds"), event,
+        getattr(user, "username", None), getattr(user, "role", None),
+        json.dumps(fields, ensure_ascii=False),
+    )
+    with (db.session() if connection is None else nullcontext(connection)) as conn:
+        conn.execute(
+            "INSERT INTO audit_events (ts, event, username, role, details) VALUES (?, ?, ?, ?, ?)",
+            record,
+        )

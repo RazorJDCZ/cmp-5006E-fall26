@@ -95,3 +95,31 @@ The course requires an entry whenever AI materially shapes the submitted work. [
 **What I did with it:** _(Student to complete.)_
 
 **Did I understand it?**
+
+## 2026-12-03 — Incoming SecretarIA peer feedback
+
+**Tool:** Codex.
+
+**What I asked for:** Retrieve and review the feedback posted by the Alert Triage team for SecretarIA v0.
+
+**What I did:** Located the peer report at revision `fb88f8b`, saved a local defensive summary and aggregate evidence, and mapped the three findings to the planned v1 controls.
+
+**What I verified:** Matched the local evidence files to their Git blobs and distinguished the confirmed HTTP effects from the retrieval issue identified in the source. The original peer run used a reviewer-provisioned local replica.
+
+**What I did with it:** _(Student to complete.)_
+
+**Did I understand it?**
+
+## 2026-12-03 — SecretarIA v1.0 and Control Scorecard
+
+**Tool:** Codex.
+
+**What I asked for:** Implement the peer team's recommendations and the planned v1 controls, compare the two versions, and write the final report and Control Scorecard in English.
+
+**What I did:** Added scoped and reviewed retrieval, tool and record authorization, a staff approval flow for simulated mail, upload screening, text-only browser rendering with CSP, resource limits, and an append-only SQLite audit table. Kept v0 available at its published commit and mapped the peer evidence to the v1 controls.
+
+**What I verified:** Twenty defensive and functional tests passed. Docker reached healthy status with both real Ollama backends and returned the expected official deadline in one ordinary chat. A paired local workflow covered 15 legitimate chat requests and 50 benign uploads per version. I checked migration of a v0 directory and measured the rules and Ollama classifiers using `seclab.scan`, including five real model runs on the same 70 synthetic fixtures. The report identifies the limits of the evidence and outstanding adversarial and production evaluation.
+
+**What I did with it:** _(Student to complete.)_
+
+**Did I understand it?**

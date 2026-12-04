@@ -19,12 +19,14 @@ import os
 import secrets
 import time
 from dataclasses import dataclass
+from threading import Lock
 
 from . import config, db
 
 PBKDF2_ITERATIONS = 200_000
 SESSION_COOKIE = "secretaria_session"
 SESSION_TTL_S = 8 * 3600
+_key_lock = Lock()
 
 
 @dataclass(frozen=True)
@@ -79,11 +81,16 @@ def _secret_key() -> bytes:
     """La clave vive en var/secret.key, fuera del repo y de la imagen Docker
     (condición de la garantía de la fila 7)."""
     path = config.settings.secret_key_path
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(secrets.token_bytes(32))
-        os.chmod(path, 0o600)
-    return path.read_bytes()
+    with _key_lock:
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "wb") as file:
+                file.write(secrets.token_bytes(32))
+        key = path.read_bytes()
+        if len(key) != 32:
+            raise RuntimeError("El archivo de clave de sesión debe contener 32 bytes.")
+        return key
 
 
 def _b64(data: bytes) -> str:
@@ -101,7 +108,7 @@ def make_session_token(user: User) -> str:
 
 
 def user_from_token(token: str | None) -> User | None:
-    if not token or "." not in token:
+    if not token or len(token) > 1024 or not token.isascii() or "." not in token:
         return None
     payload, sig = token.rsplit(".", 1)
     expected = _b64(hmac.new(_secret_key(), payload.encode(), hashlib.sha256).digest())

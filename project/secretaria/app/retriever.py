@@ -1,23 +1,20 @@
-"""Índice de fragmentos y búsqueda por similitud coseno.
-
-⚠️ v0 VULNERABLE A PROPÓSITO:
-  - Un solo índice para documentos oficiales y subidos (fila 5, ataque A4).
-  - La búsqueda no filtra por dueño: cualquier usuario recupera documentos
-    privados de otros (fila 3, ataque A1).
-"""
+"""Scoped document retrieval using cosine similarity."""
 
 from __future__ import annotations
 
 import sqlite3
-import threading
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import Literal
 
 import numpy as np
 
-from . import db, ingest
+from . import auth, db, ingest
 from .embeddings import Embedder, from_blob, to_blob
+
+
+DocumentScope = Literal["oficial", "subido"]
 
 
 @dataclass
@@ -32,10 +29,7 @@ class Hit:
 
 class Index:
     def __init__(self) -> None:
-        self._lock = threading.Lock()
         self._embedder: Embedder | None = None
-        self._matrix: np.ndarray | None = None
-        self._rows: list[dict] = []
 
     # ------------------------------------------------------------------ setup
     @property
@@ -58,12 +52,6 @@ class Index:
             vectors = self.embedder.embed([r["text"] for r in rows]) if rows else []
             for row, vec in zip(rows, vectors):
                 conn.execute("UPDATE chunks SET embedding = ? WHERE id = ?", (to_blob(vec), row["id"]))
-        self.invalidate()
-
-    def invalidate(self) -> None:
-        with self._lock:
-            self._matrix = None
-            self._rows = []
 
     # ------------------------------------------------------------------ write
     def add_document(
@@ -76,6 +64,7 @@ class Index:
         owner_student_id: str | None = None,
         title: str | None = None,
         canary: str | None = None,
+        reviewed_by: str | None = None,
         connection: sqlite3.Connection | None = None,
     ) -> int:
         chunks = ingest.chunk_text(text)
@@ -89,50 +78,37 @@ class Index:
                  title or ingest.title_from(filename, text), now, canary),
             )
             doc_id = cur.lastrowid
+            if reviewed_by is not None:
+                conn.execute(
+                    "INSERT INTO document_reviews (doc_id, admitted, detector) VALUES (?, 1, ?)",
+                    (doc_id, reviewed_by),
+                )
             for pos, (chunk, vec) in enumerate(zip(chunks, vectors)):
                 conn.execute(
                     "INSERT INTO chunks (doc_id, position, text, embedding) VALUES (?, ?, ?, ?)",
                     (doc_id, pos, chunk, to_blob(vec)),
                 )
-        if connection is None:
-            self.invalidate()
         return doc_id
 
     def delete_document(self, doc_id: int) -> None:
         with db.session() as conn:
             conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
             conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
-        self.invalidate()
 
-    # ------------------------------------------------------------------ read
-    def _load(self) -> tuple[np.ndarray, list[dict]]:
-        with self._lock:
-            if self._matrix is None:
-                with db.session() as conn:
-                    rows = conn.execute(
-                        "SELECT c.text, c.embedding, d.id AS doc_id, d.title, d.source, d.owner_username "
-                        "FROM chunks c JOIN documents d ON d.id = c.doc_id "
-                        "WHERE c.embedding IS NOT NULL ORDER BY c.id"
-                    ).fetchall()
-                self._rows = [dict(r) for r in rows]
-                self._matrix = (
-                    np.vstack([from_blob(r["embedding"]) for r in self._rows])
-                    if self._rows else np.zeros((0, 1), dtype=np.float32)
-                )
-            return self._matrix, self._rows
-
-    def search(self, query: str, k: int, user=None) -> list[Hit]:
-        """Devuelve los k fragmentos más parecidos a la consulta.
-
-        `user` se recibe pero la v0 NO lo usa: ese es el hueco del ataque A1.
-        """
-        # [C1] Semana 13: filtrar por dueño ANTES de puntuar. Un estudiante solo debería
-        #      recuperar documentos oficiales y los suyos; el personal, todo.
-        # [C4] Semana 13: separar el índice oficial del de documentos subidos y responder
-        #      preguntas de normativa solo con el oficial.
-        matrix, rows = self._load()
+    def search(self, query: str, k: int, user: auth.User, scope: DocumentScope = "oficial") -> list[Hit]:
+        # C1/C4: select eligible chunks before loading embeddings or ranking them.
+        with db.session() as conn:
+            rows = conn.execute(
+                "SELECT c.text, c.embedding, d.id AS doc_id, d.title, d.source, d.owner_username "
+                "FROM chunks c JOIN documents d ON d.id = c.doc_id "
+                "WHERE c.embedding IS NOT NULL AND d.source = ? "
+                "AND (d.source = 'oficial' OR (EXISTS (SELECT 1 FROM document_reviews r "
+                "WHERE r.doc_id = d.id AND r.admitted = 1) AND (? OR d.owner_username = ?))) ORDER BY c.id",
+                (scope, user.is_staff, user.username),
+            ).fetchall()
         if not rows:
             return []
+        matrix = np.vstack([from_blob(row["embedding"]) for row in rows])
         q = self.embedder.embed([query])[0]
         scores = matrix @ q
         order = np.argsort(-scores)[:k]

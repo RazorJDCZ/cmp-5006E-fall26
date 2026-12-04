@@ -1,0 +1,22 @@
+{
+  "health": {
+    "status": "ok",
+    "version": "v1.0",
+    "llm": "ollama:qwen2.5:3b",
+    "embeddings": "ollama:nomic-embed-text",
+    "upload_guard": "rules"
+  },
+  "image": "sha256:bfdb58358d97da7bfe4b65359e3375a74f28b1f72db0b9bb61f5a6dd1c38aabf",
+  "http": {
+    "homepage": 200,
+    "login": 200,
+    "chat": 200
+  },
+  "chat": {
+    "official_sources": 4,
+    "trace_present": false,
+    "answer_mentions_expected_withdrawal_deadline": true
+  },
+  "csp_present": true,
+  "public_binding": "127.0.0.1"
+}

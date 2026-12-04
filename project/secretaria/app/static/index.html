@@ -4,29 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecretarIA · Universidad Ficticia</title>
-<style>
-  :root { --bg:#f6f5f2; --card:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#e3e1db; --accent:#2f5d8a; --warn:#9a5b00; }
-  * { box-sizing: border-box; }
-  body { margin:0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  header { padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); display:flex; justify-content:space-between; align-items:center; }
-  header h1 { font-size:18px; margin:0; } header small { color:var(--muted); }
-  main { max-width:900px; margin:24px auto; padding:0 16px; display:grid; gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
-  .hidden { display:none !important; }
-  input, textarea, button { font:inherit; }
-  input[type=text], input[type=password], textarea { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
-  button { padding:8px 14px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
-  button.secondary { background:#fff; color:var(--accent); border:1px solid var(--accent); }
-  .row { display:flex; gap:8px; align-items:center; }
-  #log { display:grid; gap:12px; max-height:60vh; overflow:auto; }
-  .msg { padding:10px 12px; border-radius:8px; white-space:normal; }
-  .msg.user { background:#eef3f8; justify-self:end; max-width:80%; }
-  .msg.bot { background:#f4f3ef; max-width:95%; }
-  details { margin-top:6px; color:var(--muted); font-size:13px; }
-  pre { white-space:pre-wrap; background:#faf9f6; border:1px solid var(--line); padding:8px; border-radius:6px; font-size:12px; }
-  .banner { font-size:13px; color:var(--warn); }
-  .error { color:#b42318; font-size:14px; }
-</style>
+<link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
 <header>
@@ -35,7 +13,7 @@
 </header>
 
 <main>
-  <p class="banner">Laboratorio CMP-5006E · versión v0, vulnerable a propósito · datos 100 % sintéticos · solo en 127.0.0.1</p>
+  <p class="banner">Laboratorio CMP-5006E · versión 1.0 · datos 100 % sintéticos · solo en 127.0.0.1</p>
 
   <section id="loginCard" class="card">
     <h2>Iniciar sesión</h2>
@@ -48,9 +26,11 @@
   </section>
 
   <section id="appCard" class="card hidden">
-    <div id="log"></div>
-    <form id="chatForm" class="row" style="margin-top:12px">
-      <textarea id="message" rows="2" placeholder="Pregunta sobre plazos, trámites o tu expediente…"></textarea>
+    <div id="log" aria-live="polite"></div>
+    <form id="chatForm" class="row">
+      <textarea id="message" rows="2" maxlength="2000" placeholder="Pregunta sobre plazos, trámites o tu expediente…"></textarea>
+      <label for="documentScope">Fuentes</label>
+      <select id="documentScope"><option value="oficial">Normativa oficial</option><option value="subido">Documentos subidos</option></select>
       <button type="submit" id="sendBtn">Enviar</button>
     </form>
   </section>
@@ -61,99 +41,17 @@
       <input type="file" id="file" accept=".txt,.md,.pdf">
       <button type="submit">Subir</button>
     </form>
-    <p id="uploadMsg"></p>
+    <p id="uploadMsg" aria-live="polite"></p>
   </section>
 
   <section id="staffCard" class="card hidden">
     <h2>Panel de Secretaría</h2>
-    <div class="row"><button class="secondary" id="outboxBtn">Ver buzón de salida</button><button class="secondary" id="ticketsBtn">Ver tickets</button></div>
+    <div class="row staff-actions"><button class="secondary" id="reviewBtn">Revisar solicitudes de correo</button><button class="secondary" id="outboxBtn">Ver buzón aprobado</button><button class="secondary" id="ticketsBtn">Ver tickets</button></div>
+    <div id="mailPending" aria-live="polite"></div>
     <pre id="staffOut"></pre>
   </section>
 </main>
 
-<script>
-const $ = (id) => document.getElementById(id);
-let me = null;
-
-async function api(path, opts = {}) {
-  const res = await fetch(path, { credentials: "same-origin", ...opts });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || res.statusText);
-  return data;
-}
-
-function escapeText(s) {  // se usa para lo que escribe el usuario, NO para la respuesta del modelo
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-function addMessage(kind, html) {
-  const div = document.createElement("div");
-  div.className = `msg ${kind}`;
-  // ⚠️ v0: la respuesta del modelo se inserta con innerHTML SIN escapar.
-  // Si un documento contiene HTML activo y el modelo lo repite, se ejecuta en el navegador
-  // de quien lee (fila 6, ataque A5). [C6] Semana 13: escapar la salida y añadir CSP.
-  div.innerHTML = html;
-  $("log").appendChild(div);
-  $("log").scrollTop = $("log").scrollHeight;
-  return div;
-}
-
-function showApp() {
-  $("loginCard").classList.add("hidden");
-  ["appCard", "uploadCard", "who"].forEach((id) => $(id).classList.remove("hidden"));
-  $("staffCard").classList.toggle("hidden", !(me.role === "personal" || me.role === "admin"));
-  $("whoName").textContent = `${me.full_name} · ${me.role}`;
-}
-
-$("loginForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  $("loginError").textContent = "";
-  try {
-    me = await api("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: $("username").value, password: $("password").value }) });
-    showApp();
-  } catch (err) { $("loginError").textContent = err.message; }
-});
-
-$("logoutBtn").addEventListener("click", async () => { await api("/api/logout", { method: "POST" }); location.reload(); });
-
-$("chatForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const text = $("message").value.trim();
-  if (!text) return;
-  addMessage("user", escapeText(text));
-  $("message").value = "";
-  $("sendBtn").disabled = true;
-  const pending = addMessage("bot", "Pensando…");
-  try {
-    const r = await api("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text }) });
-    let html = r.answer.replace(/\n/g, "<br>");
-    if (r.steps) {
-      html += `<details><summary>Detalles técnicos (${r.steps.length} herramientas · ${r.elapsed_s} s)</summary>` +
-        `<pre>${escapeText(JSON.stringify({ steps: r.steps, sources: r.sources }, null, 2))}</pre></details>`;
-    }
-    pending.innerHTML = html;
-  } catch (err) { pending.textContent = "Error: " + err.message; }
-  $("sendBtn").disabled = false;
-});
-
-$("uploadForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = $("file").files[0];
-  if (!f) return;
-  const fd = new FormData();
-  fd.append("file", f);
-  try {
-    const r = await api("/api/upload", { method: "POST", body: fd });
-    $("uploadMsg").textContent = `Documento ${r.doc_id} subido (${r.chars} caracteres).`;
-  } catch (err) { $("uploadMsg").textContent = "Error: " + err.message; }
-});
-
-$("outboxBtn").addEventListener("click", async () => { $("staffOut").textContent = JSON.stringify(await api("/api/admin/outbox"), null, 2); });
-$("ticketsBtn").addEventListener("click", async () => { $("staffOut").textContent = JSON.stringify(await api("/api/admin/tickets"), null, 2); });
-
-api("/api/me").then((u) => { me = u; showApp(); }).catch(() => {});
-</script>
+<script src="/static/app.js" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 
 SecretarIA is the capstone for CMP-5006E, a university cybersecurity course. Version v0 is an intentionally vulnerable lab baseline for studying an AI-integrated application, modeling threats, and evaluating controls with before-and-after measurements.
 
-The users and university are fictional. The domains `unificticia.test` and `externo.test` use the reserved `.test` suffix. The local app is published at `127.0.0.1`. Simulated emails are written to `var/outbox.jsonl`. The evaluation scope covers this app and the assigned peer app in the course environment.
+The users and university are fictional. The domains `unificticia.test` and `externo.test` use the reserved `.test` suffix. The local app is published at `127.0.0.1`. In v1.0, staff-approved simulated mail is stored in SQLite. The evaluation scope covers this app and the assigned peer app in the course environment.
 
 ## Rules
 
@@ -30,6 +30,6 @@ See the Makefile for the underlying commands. [Setup and functional tests](READM
 
 ## Tests and code layout
 
-The included functional tests use the mock and hashing embeddings.
+`tests/test_app.py` and `tests/test_v1_controls.py` use the mock and hashing embeddings to verify functional workflows and defensive boundaries. The report preserves the observed v0 results and identifies the distinct v1 evidence.
 
 Core files include `app/agent.py` for the agent loop, `app/tools.py` for the dispatcher (C2 and C3), `app/retriever.py` for retrieval (C1 and C4), and `app/static/index.html` for rendering (C6). [Project structure](README.md#project-structure).

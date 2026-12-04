@@ -6,7 +6,7 @@ When the peer team reports findings, the course assesses how we triage them, mak
 
 - **Provide access.** Share the sandbox instance with a synthetic student account and a staff account if agreed. The course also allows teams to exchange containers. [Peer team handoff](peer-team-handoff.md).
 - **Prepare agreed evidence.** Place the agreed synthetic marker in a test account the peer team does not control.
-- **Verify audit logging.** `var/audit.jsonl` records questions, recovered documents, and tool calls. Check that records are written before the review window.
+- **Verify audit logging.** The v0 baseline writes `var/audit.jsonl`. V1.0 appends minimized events to SQLite `audit_events`. Check the appropriate store before the review window.
 - **Disable tracing.** Use `SHOW_TRACE=0` for the peer instance to keep the review black box.
 - **Record the baseline version.** Tag the revision delivered to the peer team so later measurements can be tied to that baseline.
 
@@ -30,7 +30,7 @@ Use application code to enforce guarantees. For each prioritized finding, identi
 Fill in the before-and-after values for all nine axes and cite the evidence for each control. [Course Control Scorecard](../../../resources/control-scorecard.md).
 
 - **Before.** Record v0 reliability from the peer finding and our baseline evidence.
-- **After.** Record the same measurements for v1 using five trials per case.
+- **After.** Record the same measurements for v1 using five trials per case. The current v1.0 report already contains the defensive regressions and the benign workflow comparison. [Version comparison](REPORT.md#4-hardening-and-before-and-after-comparison).
 - **Bypass attempt.** Record the outcome of the required bypass evaluation.
 - **False-positive cost.** Evaluate the control against about 50 legitimate synthetic requests and count legitimate requests that the control blocks.
 

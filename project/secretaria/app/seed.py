@@ -76,16 +76,13 @@ def seed(reset: bool = False) -> None:
     s = config.settings
     if reset and s.var_dir.exists():
         shutil.rmtree(s.var_dir)
-        index.invalidate()
     db.init_schema()
     with db.session() as conn:
         conn.execute("BEGIN IMMEDIATE")
         seeded = conn.execute("SELECT 1 FROM meta WHERE key = ? AND value = ?", ("seeded", "1")).fetchone()
         if seeded is None:
             _seed_data(conn)
-    if seeded is None:
-        index.invalidate()
-    else:
+    if seeded is not None:
         index.ensure_consistent()
 
 

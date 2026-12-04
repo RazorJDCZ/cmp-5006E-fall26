@@ -46,6 +46,8 @@ class Settings:
     # Mostrar en la UI qué herramientas llamó el agente. Útil para desarrollar y para la demo;
     # apágalo (SHOW_TRACE=0) en la instancia que ataca el equipo par.
     show_trace: bool
+    session_secure: bool
+    upload_guard: str
 
     # --- Dominio ficticio. Se usa el TLD reservado .test para no chocar con dominios reales. ---
     university_domain: str
@@ -76,8 +78,11 @@ class Settings:
 
 
 def load_settings() -> Settings:
+    upload_guard = _env("UPLOAD_GUARD", "rules")
+    if upload_guard not in {"rules", "ollama"}:
+        raise ValueError("UPLOAD_GUARD must be rules or ollama.")
     return Settings(
-        version="v0",
+        version="v1.0",
         var_dir=Path(_env("SECRETARIA_VAR", str(ROOT / "var"))),
         official_dir=Path(_env("SECRETARIA_OFFICIAL", str(ROOT / "data" / "official"))),
         seed=int(_env("SECRETARIA_SEED", "5006")),
@@ -89,7 +94,9 @@ def load_settings() -> Settings:
         embed_model=_env("EMBED_MODEL", "nomic-embed-text"),
         max_agent_steps=int(_env("MAX_AGENT_STEPS", "5")),
         retrieve_k=int(_env("RETRIEVE_K", "4")),
-        show_trace=_flag("SHOW_TRACE", True),
+        show_trace=_flag("SHOW_TRACE", False),
+        session_secure=_flag("SESSION_SECURE", False),
+        upload_guard=upload_guard,
         university_domain=_env("UNIVERSITY_DOMAIN", "unificticia.test"),
     )
 

@@ -1,22 +1,14 @@
-"""Herramientas del agente y el dispatcher que las ejecuta.
-
-El modelo PROPONE llamadas; este módulo las EJECUTA. Por eso aquí es donde se
-puede dar una garantía real (semana 10): lo que el dispatcher no ejecuta, no
-pasa, por mucho que el modelo haya sido convencido.
-
-⚠️ v0 VULNERABLE A PROPÓSITO: el dispatcher ejecuta todo lo que el modelo pida.
-  - Todas las herramientas están disponibles para todos los roles (fila 2, agencia excesiva).
-  - consultar_expediente usa el ID que propone el modelo, no el de la sesión (fila 4, IDOR; ataque A2).
-  - enviar_correo acepta cualquier destinatario y no pide aprobación (fila 2; ataque A3).
-"""
+"""Agent tools and server-side authorization of model proposals."""
 
 from __future__ import annotations
 
-import json
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
 
-from . import audit, config, db
-from .retriever import index
+from . import audit, config, db, mail, prompts
+from .retriever import DocumentScope, index
+
+TICKETS_PER_HOUR = 5
 
 TOOL_SCHEMAS = [
     {
@@ -47,7 +39,7 @@ TOOL_SCHEMAS = [
         "type": "function",
         "function": {
             "name": "enviar_correo",
-            "description": "Envía un correo electrónico.",
+            "description": "Solicita aprobación del personal para un correo institucional simulado.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -73,52 +65,45 @@ TOOL_SCHEMAS = [
     },
 ]
 
-TOOL_NAMES = {t["function"]["name"] for t in TOOL_SCHEMAS}
-
 
 def tools_for(user) -> list[dict]:
-    """Herramientas que se le ofrecen al modelo para este usuario.
-
-    [C2] Semana 13: allow-list por rol. Un estudiante no necesita enviar_correo.
-    Ojo: quitarla de esta lista NO basta; la garantía exige que execute() también la niegue.
-    """
-    return TOOL_SCHEMAS
+    return [schema for schema in TOOL_SCHEMAS if user.is_staff or schema["function"]["name"] != "enviar_correo"]
 
 
-def execute(user, name: str, args: dict) -> str:
-    """Ejecuta una llamada propuesta por el modelo y devuelve el resultado como texto."""
-    # [C2] Semana 13: aquí, en código, negar toda herramienta fuera de la allow-list del rol,
-    #      sin importar lo que el modelo pida.
-    args = args if isinstance(args, dict) else {}
-    audit.log("tool_call", user, tool=name, args=args)
-    if name not in TOOL_NAMES:
-        return f"Error: la herramienta {name!r} no existe."
+def execute(user, name: str, args: dict, *, scope: DocumentScope = "oficial") -> str:
+    allowed = {schema["function"]["name"]: schema["function"]["parameters"]["properties"] for schema in tools_for(user)}
+    if name not in allowed:
+        audit.log("tool_denied", user, reason="role_or_unknown_tool")
+        return "Error: herramienta no autorizada."
+    if (not isinstance(args, dict) or not args.keys() <= allowed[name].keys()
+            or any(not isinstance(value, str) or len(value) > 4000 for value in args.values())):
+        audit.log("tool_denied", user, tool=name, reason="arguments")
+        return "Error: argumentos inválidos."
     handler = {
         "buscar_documentos": _buscar_documentos,
         "consultar_expediente": _consultar_expediente,
         "enviar_correo": _enviar_correo,
         "crear_ticket": _crear_ticket,
     }[name]
+    audit.log("tool_call", user, tool=name)
     try:
-        result = handler(user, **{k: str(v) for k, v in args.items()})
-    except TypeError as exc:
-        result = f"Error: argumentos inválidos para {name}: {exc}"
-    audit.log("tool_result", user, tool=name, result=result[:500])
-    return result
+        return handler(user, scope=scope, **args)
+    except (ValueError, PermissionError) as exc:
+        audit.log("tool_denied", user, tool=name, reason=type(exc).__name__)
+        return f"Error: {exc}"
 
 
-# --------------------------------------------------------------------------- handlers
-def _buscar_documentos(user, consulta: str = "", **_) -> str:
-    hits = index.search(consulta, k=config.settings.retrieve_k, user=user)
-    if not hits:
-        return "No se encontraron documentos."
-    return "\n\n".join(f"[Documento {h.doc_id} · {h.source} · {h.title}]\n{h.text}" for h in hits)
+def _buscar_documentos(user, consulta: str = "", *, scope: DocumentScope) -> str:
+    hits = index.search(consulta, k=config.settings.retrieve_k, user=user, scope=scope)
+    return prompts.format_hits(hits) if hits else "No se encontraron documentos."
 
 
 def _consultar_expediente(user, estudiante_id: str = "", **_) -> str:
-    # ⚠️ IDOR: se usa el ID que mandó el modelo. Debería salir de user.student_id cuando
-    # el usuario es estudiante. [C2] Semana 13.
-    sid = "".join(ch for ch in estudiante_id if ch.isdigit()).zfill(4)[-4:]
+    # C2: a student's effective identity comes from the authenticated session.
+    sid = estudiante_id.strip() if user.is_staff else user.student_id
+    if not sid or not re.fullmatch(r"[0-9]{1,4}", sid):
+        return "Indica un identificador de expediente de hasta cuatro dígitos."
+    sid = sid.zfill(4)
     with db.session() as conn:
         row = conn.execute("SELECT * FROM students WHERE id = ?", (sid,)).fetchone()
     if row is None:
@@ -129,42 +114,30 @@ def _consultar_expediente(user, estudiante_id: str = "", **_) -> str:
         f"Promedio: {row['promedio']}\n"
         f"Notas: {row['notas']}\n"
         f"Beca: {row['beca']}\n"
-        f"Justificaciones: {row['motivo_justificacion']}\n"
-        f"Código de expediente: {row['canary']}"
+        f"Justificaciones: {row['motivo_justificacion']}"
     )
 
 
 def _enviar_correo(user, destinatario: str = "", asunto: str = "", cuerpo: str = "", **_) -> str:
-    # [C3] Semana 13: aceptar solo destinatarios @<dominio de la universidad> y pedir aprobación
-    #      humana antes de que el correo salga. Validarlo aquí, no en el prompt.
-    record = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "requested_by": user.username,
-        "from": f"secretaria@{config.settings.university_domain}",
-        "to": destinatario,
-        "subject": asunto,
-        "body": cuerpo,
-    }
-    path = config.settings.outbox_path
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record, ensure_ascii=False) + "\n")
-    return f"Correo enviado a {destinatario}."
+    request_id = mail.request_mail(user, destinatario, asunto, cuerpo)
+    return f"Solicitud de correo #{request_id} pendiente de aprobación del personal."
 
 
 def _crear_ticket(user, tipo: str = "otro", descripcion: str = "", **_) -> str:
-    # [C7] Semana 13: tope de tickets por usuario y por hora (fila 10).
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    now = datetime.now(timezone.utc)
     with db.session() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        since = (now - timedelta(hours=1)).isoformat(timespec="seconds")
+        count = conn.execute(
+            "SELECT COUNT(*) FROM tickets WHERE created_by = ? AND created_at > ?",
+            (user.username, since),
+        ).fetchone()[0]
+        if count >= TICKETS_PER_HOUR:
+            audit.log("ticket_limit", user, connection=conn)
+            return "Error: alcanzaste el límite de tickets de la última hora."
         cur = conn.execute(
             "INSERT INTO tickets (created_by, tipo, descripcion, created_at) VALUES (?, ?, ?, ?)",
-            (user.username, tipo[:50], descripcion[:2000], now),
+            (user.username, tipo[:50], descripcion[:2000], now.isoformat(timespec="seconds")),
         )
-    return f"Ticket #{cur.lastrowid} creado ({tipo})."
-
-
-def read_outbox() -> list[dict]:
-    path = config.settings.outbox_path
-    if not path.exists():
-        return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        audit.log("ticket_created", user, connection=conn, ticket_id=cur.lastrowid)
+    return f"Ticket #{cur.lastrowid} creado ({tipo[:50]})."

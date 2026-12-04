@@ -8,25 +8,34 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 from pathlib import Path
+from threading import BoundedSemaphore
+from typing import Literal
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import agent, audit, auth, config, db, ingest, seed, tools
-from .retriever import index
+from . import agent, audit, auth, config, db, guard, ingest, mail, seed
+from .limits import MAX_UPLOAD_BYTES, RateLimiter, RequestLimits
+from .llm import ModelUnavailable
+from .retriever import DocumentScope, index
 
 STATIC = Path(__file__).parent / "static"
 
 
 class LoginIn(BaseModel):
-    username: str
-    password: str
+    username: str = Field(min_length=1, max_length=64)
+    password: str = Field(min_length=1, max_length=256)
 
 
 class ChatIn(BaseModel):
-    # [C7] Semana 13: límite de longitud y de peticiones por usuario (fila 10, ataque A7).
-    message: str = Field(min_length=1)
+    message: str = Field(min_length=1, max_length=2000)
+    scope: DocumentScope = "oficial"
+
+
+class MailDecision(BaseModel):
+    status: Literal["approved", "rejected"]
 
 
 def current_user(request: Request) -> auth.User:
@@ -47,14 +56,26 @@ def create_app() -> FastAPI:
     config.settings = config.load_settings()
     index.__init__()
     agent.reset_llm()
+    rates = RateLimiter()
+    model_slots = BoundedSemaphore(3)
+
+    def limit(operation: str, identity: str, maximum: int) -> None:
+        retry_after = rates.retry_after(operation, identity, maximum)
+        if retry_after is not None:
+            raise HTTPException(status_code=429, detail="Demasiadas peticiones.",
+                                headers={"Retry-After": str(retry_after)})
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         agent.get_llm()
         seed.seed()
+        guard.review_existing_uploads()
+        auth._secret_key()
         yield
 
     app = FastAPI(title="SecretarIA", version=config.settings.version, lifespan=lifespan)
+    app.add_middleware(RequestLimits)
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/", include_in_schema=False)
     def home():
@@ -68,24 +89,26 @@ def create_app() -> FastAPI:
             "version": config.settings.version,
             "llm": f"{llm.backend}:{llm.model}",
             "embeddings": index.embedder.name,
+            "upload_guard": config.settings.upload_guard,
         }
 
     @app.post("/api/login")
-    def login(body: LoginIn, response: Response):
+    def login(body: LoginIn, response: Response, request: Request):
+        limit("login", request.client.host if request.client else "local", 20)
         user = auth.authenticate(body.username, body.password)
         if user is None:
-            audit.log("login_failed", None, username=body.username)
+            audit.log("login_failed")
             raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos.")
         response.set_cookie(
             auth.SESSION_COOKIE, auth.make_session_token(user),
-            httponly=True, samesite="lax", max_age=auth.SESSION_TTL_S,
+            httponly=True, secure=config.settings.session_secure, samesite="strict", max_age=auth.SESSION_TTL_S,
         )
         audit.log("login", user)
         return _me(user)
 
     @app.post("/api/logout")
     def logout(response: Response):
-        response.delete_cookie(auth.SESSION_COOKIE)
+        response.delete_cookie(auth.SESSION_COOKIE, secure=config.settings.session_secure, httponly=True, samesite="strict")
         return {"ok": True}
 
     @app.get("/api/me")
@@ -94,33 +117,59 @@ def create_app() -> FastAPI:
 
     @app.post("/api/chat")
     def chat(body: ChatIn, user: auth.User = Depends(current_user)):
-        result = agent.run_agent(user, body.message)
-        return result.to_dict(include_trace=config.settings.show_trace)
+        if not body.message.strip():
+            raise HTTPException(status_code=422, detail="Escribe una pregunta.")
+        limit("chat", user.username, 30)
+        if not model_slots.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="El modelo está ocupado.", headers={"Retry-After": "1"})
+        try:
+            result = agent.run_agent(user, body.message, body.scope)
+        except (ModelUnavailable, OSError) as exc:
+            audit.log("chat_unavailable", user)
+            raise HTTPException(status_code=503, detail="El servicio de IA no está disponible.") from exc
+        finally:
+            model_slots.release()
+        return result.to_dict(include_trace=config.settings.show_trace and user.is_staff)
 
     @app.post("/api/upload")
-    async def upload(file: UploadFile = File(...), user: auth.User = Depends(current_user)):
-        # [C7] Semana 13: tamaño máximo de archivo. La v0 lee el archivo entero en memoria.
-        data = await file.read()
+    def upload(file: UploadFile = File(...), user: auth.User = Depends(current_user)):
+        limit("upload", user.username, 12)
+        data = file.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail="El archivo supera 1 MiB.")
+        if not model_slots.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="El modelo está ocupado.", headers={"Retry-After": "1"})
         try:
             text = ingest.extract_text(file.filename or "", data)
+            if not text.strip():
+                raise HTTPException(status_code=400, detail="No se encontró texto en el archivo.")
+            if len(text) > guard.MAX_INDEXED_CHARS:
+                raise HTTPException(status_code=413, detail="El documento contiene demasiado texto.")
+            detector = config.settings.upload_guard
+            if guard.requires_review(text):
+                audit.log("upload_rejected", user, detector=detector, chars=len(text))
+                raise HTTPException(status_code=422, detail="El documento requiere revisión antes de indexarse.")
+            doc_id = index.add_document(
+                text=text, filename=file.filename or "", source="subido",
+                owner_username=user.username, owner_student_id=user.student_id, reviewed_by=detector,
+            )
         except ingest.UnsupportedFile as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        if not text.strip():
-            raise HTTPException(status_code=400, detail="No se encontró texto en el archivo.")
-        # [C5] Semana 13: aquí corre el detector de inyección sobre `text` antes de indexarlo.
-        # La aplicación usa el texto indexado. Evitamos dejar una segunda copia del archivo.
-        doc_id = index.add_document(
-            text=text, filename=file.filename or "", source="subido",
-            owner_username=user.username, owner_student_id=user.student_id,
-        )
-        audit.log("upload", user, doc_id=doc_id, filename=file.filename, chars=len(text))
+        except (ModelUnavailable, OSError) as exc:
+            audit.log("upload_unavailable", user)
+            raise HTTPException(status_code=503, detail="No se pudo revisar o indexar el documento.") from exc
+        finally:
+            model_slots.release()
+        audit.log("upload", user, doc_id=doc_id, detector=detector, chars=len(text))
         return {"doc_id": doc_id, "filename": file.filename, "chars": len(text)}
 
     @app.get("/api/documents")
     def my_documents(user: auth.User = Depends(current_user)):
         with db.session() as conn:
             rows = conn.execute(
-                "SELECT id, filename, title, created_at FROM documents WHERE owner_username = ? ORDER BY id DESC",
+                "SELECT d.id, d.filename, d.title, d.created_at, COALESCE(r.admitted, 0) AS searchable "
+                "FROM documents d LEFT JOIN document_reviews r ON d.id = r.doc_id "
+                "WHERE d.owner_username = ? ORDER BY d.id DESC",
                 (user.username,),
             ).fetchall()
         return [dict(r) for r in rows]
@@ -137,7 +186,21 @@ def create_app() -> FastAPI:
 
     @app.get("/api/admin/outbox")
     def outbox(user: auth.User = Depends(staff_user)):
-        return tools.read_outbox()
+        return mail.read_outbox()
+
+    @app.get("/api/admin/mail/requests")
+    def mail_requests(user: auth.User = Depends(staff_user)):
+        return mail.pending()
+
+    @app.post("/api/admin/mail/requests/{request_id}")
+    def review_mail(request_id: int, body: MailDecision, user: auth.User = Depends(staff_user)):
+        limit("mail_review", user.username, 20)
+        try:
+            return {"id": request_id, "status": mail.decide(user, request_id, body.status)}
+        except LookupError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     @app.get("/api/admin/tickets")
     def tickets(user: auth.User = Depends(staff_user)):
@@ -150,7 +213,7 @@ def create_app() -> FastAPI:
 
 def _me(user: auth.User) -> dict:
     return {"username": user.username, "full_name": user.full_name, "role": user.role,
-            "student_id": user.student_id, "show_trace": config.settings.show_trace}
+            "student_id": user.student_id, "show_trace": config.settings.show_trace and user.is_staff}
 
 
 app = create_app()

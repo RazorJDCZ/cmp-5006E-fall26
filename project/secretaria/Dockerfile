@@ -1,4 +1,4 @@
-# SecretarIA v0 — capstone CMP-5006E. Vulnerable a propósito: solo para el sandbox del curso.
+# SecretarIA v1.0 — CMP-5006E local laboratory.
 FROM python:3.12-slim
 
 WORKDIR /srv

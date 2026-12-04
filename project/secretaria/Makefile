@@ -1,8 +1,7 @@
-# Comandos de SecretarIA. Usa .venv si existe; si no, el python3 del sistema.
+# SecretarIA v1.0 commands for a POSIX shell.
 PY := $(shell [ -x .venv/bin/python ] && echo .venv/bin/python || echo python3)
 OLLAMA_URL ?= http://localhost:11434
-
-.PHONY: install test check-ollama pull-models seed reset run run-mock
+.PHONY: install test check-ollama pull-models seed reset run run-mock measure-guard
 
 install:
 	python3 -m venv .venv
@@ -31,3 +30,6 @@ run:
 
 run-mock:
 	LLM_BACKEND=mock EMBED_BACKEND=hash $(PY) -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+measure-guard:
+	OLLAMA_URL=$(OLLAMA_URL) $(PY) scripts/evaluate_upload_guard.py
