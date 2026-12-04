@@ -18,10 +18,14 @@ The peer team tested P-02 as a direct record lookup and P-03 as a direct request
 
 Unauthenticated chat returned `401`, and a student session received `403` from the staff outbox. The peer team observed an empty document list for the other student and `404` when that account attempted deletion. These checks cover the API operations they exercised. Retrieval and tool calls cross separate authorization boundaries. The peer report also records 12 passing functional tests with the mock and hashing embeddings. [API control evidence](controls.json).
 
-## Evidence saved locally
+## Evidence and provenance
 
 - [Trial counts by finding](summary.json).
 - [Active app and model versions](health.json).
 - [API control observations](controls.json).
+- [Peer run configuration and target revision](run-provenance.json), derived from the peer manifest.
+- [Digests of the Ollama models used](models.json), derived from the peer model inventory.
+- [Functional test summary](functional-summary.json), derived from the peer JUnit record.
+- [Python package versions](python-packages.txt), taken from the peer environment record.
 
-This local copy contains a defensive summary and aggregate evidence. The original peer package remains at the linked GitHub revision.
+The 12 functional checks used the mock and hashing embeddings and finished in 23.935 seconds. The findings above come from a separate Ollama run. The disclosure status in the manifest records what the peer team had documented at that revision. [SecretarIA v1.0 comparison](../REPORT.md).

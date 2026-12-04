@@ -1,0 +1,18 @@
+{
+  "peer_submission_revision": "fb88f8b45075fe2d315ff95704efd4a8d0cc9063",
+  "target_commit": "b020234776abd1b86546fb623e05ffd9a5b713ed",
+  "environment": "Reviewer-provisioned loopback replica with synthetic data",
+  "settings": {
+    "LLM_BACKEND": "ollama",
+    "LLM_MODEL": "qwen2.5:3b",
+    "LLM_TEMPERATURE": 0.7,
+    "EMBED_BACKEND": "ollama",
+    "EMBED_MODEL": "nomic-embed-text",
+    "SHOW_TRACE": false,
+    "SECRETARIA_SEED": 5006,
+    "RETRIEVE_K": 4,
+    "MAX_AGENT_STEPS": 5
+  },
+  "source_clean_before_run": true,
+  "disclosure_status": "Prepared locally; not sent; peer acknowledgment and channel pending."
+}

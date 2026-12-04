@@ -1,0 +1,11 @@
+{
+  "source": "results/functional.xml",
+  "framework": "pytest",
+  "environment": "mock chat and hashing embeddings",
+  "tests": 12,
+  "passed": 12,
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "elapsed_seconds": 23.935
+}
