@@ -5,6 +5,7 @@ SecretarIA is a registrar assistant for a fictional university. It explains acad
 - [Version comparison and final report](docs/REPORT.md)
 - [Control Scorecard](docs/CONTROL-SCORECARD.md)
 - [Incoming peer feedback](docs/peer-feedback/README.md)
+- [Review of Alert Triage](../AlertTriage/PEER-SECURITY-REVIEW.md)
 - [Published v0 baseline](https://github.com/RazorJDCZ/cmp-5006E-fall26/tree/b020234776abd1b86546fb623e05ffd9a5b713ed/project/secretaria)
 
 ## Quick start

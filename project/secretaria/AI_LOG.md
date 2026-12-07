@@ -123,3 +123,17 @@ The course requires an entry whenever AI materially shapes the submitted work. [
 **What I did with it:** _(Student to complete.)_
 
 **Did I understand it?**
+
+## 2026-12-07 — Team repository sync
+
+**Tool:** Codex.
+
+**What I asked for:** Compare the working copy with the fork and publish pending work to its main branch.
+
+**What I did:** Updated the documentation links for the outgoing peer review and compared the app, scorecard, and evidence with the published baseline before staging the coursework updates.
+
+**What I verified:** Matched the app and evidence files to their published versions and prepared the changes in a separate checkout.
+
+**What I did with it:** _(Student to complete.)_
+
+**Did I understand it?**

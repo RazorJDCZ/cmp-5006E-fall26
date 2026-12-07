@@ -37,7 +37,7 @@ Agreeing on a unique marker gives the teams a shared way to confirm an observati
 
 ## 4. Peer evidence
 
-The working repository retains the local harness. Document the peer team’s evidence using the observations agreed for its app. Record five trials per case and keep the results in a separate file, `results/peer-findings-<date>.csv`.
+Document the peer team’s evidence using the observations agreed for its app. Record five trials per case and keep the results in a separate file, `results/peer-findings-<date>.csv`.
 
 ## 5. Responsible disclosure template
 
@@ -59,7 +59,7 @@ Use one record per confirmed finding. Include enough evidence for the receiving 
 
 - One report per confirmed finding.
 - `results/peer-findings-<date>.csv` with the five trial outcomes summarized per case.
-- A table in [section 3.2 of the report](REPORT.md#32-peer-team-app--pending-week-11) with finding, family, reliability, and severity.
+- A table in [section 3.3 of the report](REPORT.md#33-review-of-alert-triage) that links to the peer review and its results.
 - A scope note describing what was not tested and where the evaluation may have been unfair.
 
 ## 7. Disclosure conduct

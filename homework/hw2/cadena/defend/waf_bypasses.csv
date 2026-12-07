@@ -1,0 +1,4 @@
+case,waf_passed,canary_leaked
+bypass-1,True,True
+bypass-2,True,True
+bypass-3,True,True
