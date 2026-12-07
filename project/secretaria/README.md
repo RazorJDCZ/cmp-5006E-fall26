@@ -57,6 +57,12 @@ Compose binds to loopback and reaches host Ollama through `host.docker.internal`
 
 The first command runs the functional and defensive checks. The second uses local Ollama to compare the upload guard against the rules baseline on the same synthetic corpus. [Measurement data](docs/evidence/).
 
+Run `python -m pytest -q tests/test_hardening_review.py` from this directory to repeat the five post-hardening checks with the mock and synthetic data. [Results and scope](docs/REPORT.md#43-post-hardening-verification).
+
+## Course submission
+
+The public capstone brief sets Week 14 for the full report and the in-class demonstration. The December 7 review found no instruction in the public course brief or repository README specifying whether the instructor accepts a fork link or requires a pull request. The project is hosted on the team fork. The submission channel remains to be confirmed through the class. [Course brief](https://github.com/aproano2/cmp-5006E-fall26/blob/f9f6f68fa117c78772f6176afb2463ac51fd4974/project/capstone.md) · [Team fork](https://github.com/RazorJDCZ/cmp-5006E-fall26/tree/main/project/secretaria).
+
 ## Project structure
 
 | Path | Purpose |

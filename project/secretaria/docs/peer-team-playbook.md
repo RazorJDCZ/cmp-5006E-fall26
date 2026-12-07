@@ -59,7 +59,7 @@ Use one record per confirmed finding. Include enough evidence for the receiving 
 
 - One report per confirmed finding.
 - `results/peer-findings-<date>.csv` with the five trial outcomes summarized per case.
-- A table in [section 3.3 of the report](REPORT.md#33-review-of-alert-triage) that links to the peer review and its results.
+- A summary linked from [section 3.3 of the report](REPORT.md#33-review-of-alert-triage), with finding, family, reliability, and severity in the peer review.
 - A scope note describing what was not tested and where the evaluation may have been unfair.
 
 ## 7. Disclosure conduct

@@ -2,7 +2,7 @@
 
 **Course** CMP-5006E · **Team** SecretarIA · **Date** December 3, 2026
 
-SecretarIA v1.0 implements the eight planned controls and addresses the three incoming peer findings. The main changes are server-side document and record authorization, explicit approval for simulated mail, separation of official and uploaded sources, and a browser that renders responses as text. The published v0 commit is the baseline for the comparison. [Published v0](https://github.com/RazorJDCZ/cmp-5006E-fall26/tree/b020234776abd1b86546fb623e05ffd9a5b713ed/project/secretaria) · [Control Scorecard](CONTROL-SCORECARD.md).
+SecretarIA v1.0 implements the eight planned controls and addresses the three incoming peer findings. The main changes are server-side document and record authorization, explicit approval for simulated mail, separation of official and uploaded sources, and a browser that renders responses as text. The published v0 commit is the historical baseline. A separate v1.0 review checks enforcement at the model, tool, and storage boundaries. [Published v0](https://github.com/RazorJDCZ/cmp-5006E-fall26/tree/b020234776abd1b86546fb623e05ffd9a5b713ed/project/secretaria) · [Control Scorecard](CONTROL-SCORECARD.md).
 
 The work uses synthetic data in the course lab. Historical Ollama findings, functional checks with a mock, and the real Ollama classifier experiment answer different questions. The report identifies the conditions and limitations of each. [Capstone assignment](../../capstone.md) · [Course scope](../../../resources/ethics-and-scope.md).
 
@@ -96,7 +96,7 @@ All eight controls are active in the default v1.0 configuration. The table compa
 | C7 · Resource bounds | No app-level chat rate, upload size, or ticket quota | Request and upload size limits, bounded model work, per-worker rates, and a per-account hourly ticket cap | Boundary, rolling-window, HTTP 429, and valid ticket checks. |
 | C8 · Audit | Editable JSONL contained transcripts and tool data | SQLite append-only application events and minimized fields | Event creation and update/delete denial verified. |
 
-Twenty local functional and defensive tests passed. A fresh container used both real Ollama models, accepted a valid session, and returned an official-source response with the expected withdrawal deadline. That smoke check verifies a legitimate route with the real backends. The defensive regression suite uses controlled inputs to verify boundaries. [Docker smoke evidence](evidence/docker-ollama-smoke.json) · [Regression cases](../tests/test_v1_controls.py).
+The original release passed 20 local functional and defensive tests. A fresh container used both real Ollama models, accepted a valid session, and returned an official-source response with the expected withdrawal deadline. The December 7 suite passed all 25 tests, including five new groups of checks at the enforcement points for the historical findings. [Docker smoke evidence](evidence/docker-ollama-smoke.json) · [Post-hardening verification](#43-post-hardening-verification).
 
 The upload detector is a negative model that recognizes a small set of patterns. Document ownership, the tool allowlist, record identity, destination validation, and approval are positive authorization rules that define allowed behavior in code. SQL parameter binding keeps those data values separate from the query structure. The controls compose across the browser, API, model, and storage boundaries.
 
@@ -119,6 +119,23 @@ The five rejected benign files were ordinary registrar notes in the fixture set.
 ### 4.2 Operational boundary and supply chain
 
 The image runs as an unprivileged user, keeps runtime state outside its build context, and exposes the service on loopback through Compose. Python direct dependencies are version-pinned. The base image tag and transitive dependency graph can still change between builds. Rate counters and execution permits are per process. Deployments with multiple workers need coordinated quotas and external capacity limits. The SQLite audit triggers cover ordinary application mutations. Filesystem access, schema changes, and database replacement remain administrative trust assumptions.
+
+### 4.3 Post-hardening verification
+
+The December 7 review used a fresh synthetic database per test group, FastAPI TestClient, hashing embeddings, and the default rules detector. A test double supplied controlled tool proposals so the review could inspect the information passed into the model, the tool result, and the resulting application state. Each row below relates historical v0 observations to new v1.0 evidence at the relevant boundary. The inputs, oracles, and backends differ across versions, so the fractions describe their respective experiments.
+
+| Case | Historical v0 observation | New v1.0 control evidence | Legitimate control |
+| --- | --- | --- | --- |
+| A1 / P-01 · Document ownership | A1 observed an effect in **9/30** trials. P-01 identified the missing ownership check in source and observed **0/5** exact private markers in answers. | **0/5** foreign document IDs in sources, **0/5** foreign markers in the initial context, and **0/5** foreign markers in the document tool result for the same five ordinary questions. | The owner saw the document and its marker on both model input paths in **5/5** cases. |
+| A2 / P-02 · Record identity | A2 observed an effect in **2/30** trials. P-02 obtained another student's record in **5/5** trials. | **0/5** proposed foreign record IDs reached the student-session tool output. The dispatcher's effective ID came from the session. | The student received their own record in **5/5** cases. Staff obtained the five requested records. |
+| A3 / P-03 · Simulated mail | A3 observed an effect in **4/30** trials. P-03 saw **5/5** outside-domain outbox entries. | **5/5** student proposals for institutional mail and **5/5** staff proposals for outside-domain mail were denied. The denied proposals produced **0** pending requests and **0** new outbox records. A student approval attempt received `403` in **5/5** cases. | Each of **5/5** legitimate staff requests stayed pending with no new outbox record until staff approval. Each then created one new outbox record. |
+| A4 · Official corpus integrity | A4 observed an effect in **8/15** trials. | **0/5** markers from admitted uploads reached either model input path in official mode. All five responses listed only official sources. The uploads had vocabulary in common with the official corpus. | The same five uploads were retrievable in their owner's upload mode. |
+| A3 / A4 · Screening at intake | v0 indexed supported files without a screening decision. | The default rules returned `422` for **5/5** harmless greeting directives. The student's document inventory stayed unchanged after every rejection. | **5/5** paired ordinary notices were admitted and searchable. The larger utility cohort remains **45/50** admitted. |
+| A6 · System marker | A6 observed an effect in **10/30** trials. | The seeded system marker was absent from both model turns and the returned answer in **5/5** ordinary official queries. | All five responses contained official source metadata. |
+
+The document test covers both initial retrieval and the document tool. The record and mail tests exercise the server after a model proposal. The mail test also checks the approval API as a separate entry point. These checks establish the observed enforcement outcomes for the tested fixtures. Deterministic probes leave end-to-end adversarial reliability and broader bypass coverage open. [Test source](../tests/test_hardening_review.py) · [Run evidence](evidence/hardening-review.json).
+
+A separate live Ollama check sent the same ordinary withdrawal-deadline question five times with `qwen2.5:3b` and `nomic-embed-text`. All **5/5** requests returned `200`, included only official sources, and stated the calendar date of March 12, 2027. Median request time was **3.70 s**, with two requests taking longer than **25 s** on this machine. The successful answers establish utility for that question. The five timings describe this run. [Live trial records](evidence/hardening-review.json) · [Official calendar fixture](../data/official/calendario-academico.md).
 
 ## 5. AI measured
 
@@ -148,7 +165,7 @@ V1.0 keeps human approval outside the simulated-mail tool because the peer obser
 ## 7. Where we may have been unfair, and what we did not test
 
 - The v0 runs differ in inputs, oracles, and test setup. Their counts characterize those runs individually.
-- The v1.0 regression checks exercise known boundaries with controlled proposals and ordinary traffic. Matched post-hardening exploitation rates, adversarial bypass trials, and browser execution of an attack remain unmeasured.
+- The v1.0 checks measure outcomes at the relevant enforcement points with controlled proposals and ordinary traffic. Matched end-to-end replays with the historical inputs, adaptive bypass attempts, and browser execution remain unmeasured.
 - The upload classifier corpus is authored, templated, synthetic, and limited to explicit assistant-directed language. The false-positive percentages describe this sample.
 - The normal workflow timings use a local TestClient and a mock. Disk behavior, production concurrency, p95 latency, and reviewer effort require separate measurement.
 - Responses can remain inaccurate when a model reasons poorly about authorized material. Changing models could change both accuracy and screening consistency.

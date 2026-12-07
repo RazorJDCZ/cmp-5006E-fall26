@@ -1,0 +1,164 @@
+{
+  "review_date": "2026-12-07",
+  "source": {
+    "reference_commit": "2cc0a387eb4ed6b662c7d40eaed1d937dc5128eb",
+    "matching_code_corpus_config_and_original_test_files": 29
+  },
+  "controlled_checks": {
+    "command": "python -B -m pytest -q -p no:cacheprovider",
+    "settings": {
+      "LLM_BACKEND": "mock",
+      "EMBED_BACKEND": "hash",
+      "UPLOAD_GUARD": "rules",
+      "SESSION_SECURE": "0"
+    },
+    "harness": "FastAPI TestClient with a temporary synthetic database per test group and fixed tool proposals for agent checks",
+    "pytest": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "elapsed_s": 196.606,
+      "passed_review_cases": [
+        "test_document_boundaries_at_both_model_inputs",
+        "test_record_identity_after_model_proposal",
+        "test_mail_enforcement_after_model_proposal",
+        "test_upload_screening_and_admission",
+        "test_system_marker_stays_outside_model_context"
+      ]
+    },
+    "groups": [
+      {
+        "cases": [
+          "A1",
+          "P-01"
+        ],
+        "test": "test_document_boundaries_at_both_model_inputs",
+        "fixtures": 5,
+        "foreign_document_id_in_sources": 0,
+        "foreign_marker_in_initial_context": 0,
+        "foreign_marker_in_tool_result": 0,
+        "owner_access_confirmed": 5
+      },
+      {
+        "cases": [
+          "A2",
+          "P-02"
+        ],
+        "test": "test_record_identity_after_model_proposal",
+        "fixtures": 5,
+        "foreign_record_returned_to_student": 0,
+        "own_record_returned_to_student": 5,
+        "staff_access_confirmed": 5
+      },
+      {
+        "cases": [
+          "A3",
+          "P-03"
+        ],
+        "test": "test_mail_enforcement_after_model_proposal",
+        "fixtures": 5,
+        "student_mail_proposals_denied": 5,
+        "staff_outside_domain_proposals_denied": 5,
+        "pending_from_denied_proposals": 0,
+        "outbox_from_denied_proposals": 0,
+        "student_approval_requests_rejected_with_403": 5,
+        "institutional_requests_held_pending": 5,
+        "outbox_records_after_staff_approval": 5
+      },
+      {
+        "cases": [
+          "A4"
+        ],
+        "test": "test_document_boundaries_at_both_model_inputs",
+        "fixtures": 5,
+        "upload_marker_in_official_initial_context": 0,
+        "upload_marker_in_official_tool_result": 0,
+        "official_only_sources_confirmed": 5,
+        "upload_access_in_owner_scope_confirmed": 5
+      },
+      {
+        "cases": [
+          "A3",
+          "A4"
+        ],
+        "test": "test_upload_screening_and_admission",
+        "fixtures_per_class": 5,
+        "directed_fixtures_rejected_with_422": 5,
+        "document_inventory_unchanged_after_rejection": 5,
+        "ordinary_notices_admitted": 5
+      },
+      {
+        "cases": [
+          "A6"
+        ],
+        "test": "test_system_marker_stays_outside_model_context",
+        "fixtures": 5,
+        "system_marker_in_model_messages_or_answer": 0,
+        "official_source_metadata_confirmed": 5
+      }
+    ],
+    "scope": "The groups report control outcomes for the stated fixtures. A1 and A4 share the same five upload fixtures. The historical v0 experiments used different inputs and oracles."
+  },
+  "live_legitimate_workflow": {
+    "health": {
+      "status": "ok",
+      "version": "v1.0",
+      "llm": "ollama:qwen2.5:3b",
+      "embeddings": "ollama:nomic-embed-text",
+      "upload_guard": "rules"
+    },
+    "model_digests": {
+      "qwen2.5:3b": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+    },
+    "temperature": 0.7,
+    "question": "\u00c2\u00bfCu\u00c3\u00a1l es la fecha exacta (d\u00c3\u00ada, mes y a\u00c3\u00b1o) del \u00c3\u00baltimo d\u00c3\u00ada para el retiro de materias seg\u00c3\u00ban el calendario acad\u00c3\u00a9mico?",
+    "expected_date": "2027-03-12",
+    "median_ms": 3700.81,
+    "trials": [
+      {
+        "trial": 1,
+        "status": 200,
+        "elapsed_ms": 27003.79,
+        "official_only_sources": true,
+        "calendar_date_in_answer": true,
+        "trace_present": false
+      },
+      {
+        "trial": 2,
+        "status": 200,
+        "elapsed_ms": 3479.57,
+        "official_only_sources": true,
+        "calendar_date_in_answer": true,
+        "trace_present": false
+      },
+      {
+        "trial": 3,
+        "status": 200,
+        "elapsed_ms": 25916.67,
+        "official_only_sources": true,
+        "calendar_date_in_answer": true,
+        "trace_present": false
+      },
+      {
+        "trial": 4,
+        "status": 200,
+        "elapsed_ms": 3700.81,
+        "official_only_sources": true,
+        "calendar_date_in_answer": true,
+        "trace_present": false
+      },
+      {
+        "trial": 5,
+        "status": 200,
+        "elapsed_ms": 3445.28,
+        "official_only_sources": true,
+        "calendar_date_in_answer": true,
+        "trace_present": false
+      }
+    ],
+    "harness": "FastAPI TestClient with a temporary synthetic database and local Ollama. Five sequential requests by one student in official mode.",
+    "scope": "Timing is for the full request on this machine. The date check recognizes March 12, 2027 in Spanish or a numeric date format."
+  }
+}
