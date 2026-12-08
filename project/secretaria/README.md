@@ -57,7 +57,9 @@ Compose binds to loopback and reaches host Ollama through `host.docker.internal`
 
 The first command runs the functional and defensive checks. The second uses local Ollama to compare the upload guard against the rules baseline on the same synthetic corpus. [Measurement data](docs/evidence/).
 
-Run `python -m pytest -q tests/test_hardening_review.py` from this directory to repeat the five post-hardening checks with the mock and synthetic data. [Results and scope](docs/REPORT.md#43-post-hardening-verification).
+Run `python -m pytest -q tests/test_hardening_review.py` from this directory to repeat the post-hardening checks and the C5 follow-up with the mock and synthetic data. [Results and scope](docs/REPORT.md#43-post-hardening-verification).
+
+Run `python scripts/evaluate_upload_guard.py --summarize docs/evidence/guard-comparison.json` to count allowed, flagged, and unavailable cases from the recorded classifier runs. It uses the Python environment and the saved results. The follow-up also checks that admitting a document preserves tool and retrieval authorization. [Screening misses and containment](docs/REPORT.md#51-screening-misses-and-containment).
 
 ## Course submission
 

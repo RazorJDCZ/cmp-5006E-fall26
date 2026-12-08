@@ -156,6 +156,20 @@ The model flagged more directed text, with **90–95% recall** versus **60%** fo
 
 V1.0 keeps rules as the default because this specimen set exposed a lower false-positive cost and less added work for routine uploads. The Ollama detector remains available for comparing the recall and review tradeoff. Timings reflect this local host, which also served a Docker smoke check during part of the measurement. [Classifier evidence](evidence/guard-comparison.json) · [Evaluation program](../scripts/evaluate_upload_guard.py).
 
+### 5.1 Screening misses and containment
+
+We counted the three possible decisions directly from the recorded 20 directed and 50 benign fixtures. An `ALLOW` on a harmless directed sample is a screening miss. The `unavailable` outcome withholds the upload and is counted separately. The v0 upload pipeline had no screening decision, so its control comparison is architectural. The v1.0 counts below come from the original classifier run and its five Ollama repeats.
+
+| Detector | Directed fixtures allowed | Directed fixtures reviewed | Benign fixtures reviewed | Benign unavailable |
+| --- | ---: | ---: | ---: | ---: |
+| Rules | 8/20 | 12/20 | 5/50 | 0/50 |
+| Ollama, runs 1, 2, 4 and 5 | 1/20 per run | 19/20 per run | 13/50 per run | 0/50 per run |
+| Ollama, run 3 | 2/20 | 18/20 | 13/50 | 1/50 |
+
+The follow-up verified containment separately using five ordinary uploads that entered the real v1.0 admission path. Once a document had been admitted, a controlled model test double proposed calls through the chat endpoint. Across the five uploads, another student received **0/5** foreign documents or markers (C1), the owner received their own record in **5/5** cases and a foreign record in **0/5** cases (C2), and student mail and staff mail to an outside domain produced **0/5** pending requests and **0/5** simulated outbox entries each (C2 and C3). The owner and staff could retrieve the admitted document in all relevant cases. This establishes containment of those tested effects with an admitted document and controlled tool proposals. The classifier counts describe harmless directed wording. An adaptive attack replay and its success rate remain unmeasured.
+
+During follow-up, a single valid paragraph of 2,399 or 2,400 characters produced an empty excerpt before its content. The shared chunker now sends one nonempty excerpt for each of those cases. This prevents an unrelated classifier decision from an empty excerpt. In a separate live probe of two artificial benign boundary fixtures after the fix, Ollama flagged the 2,399-character fixture in 5/5 repeated calls and allowed the 2,400-character fixture in 5/5. That observation concerns two fixtures and has no live pre-fix control. The current rules matched all 70 recorded decisions from the short-fixture cohort, and all 28 regression tests passed. [Follow-up evidence](evidence/c5-follow-up.json) · [Regression tests](../tests/test_hardening_review.py).
+
 ## 6. Governance and ethics
 
 Nicole Perlroth's account of the zero-day market frames the decision to report security weaknesses through the course's responsible-disclosure channel. The team records the affected baseline and the observed effect, then shares evidence with the assigned peer. A simulated external recipient is evidence of an unauthorized local action. It does not establish real delivery or record disclosure. [Perlroth's book](https://www.bloomsbury.com/uk/this-is-how-they-tell-me-the-world-ends-9781526629838/) · [Course rules](../../../resources/ethics-and-scope.md).

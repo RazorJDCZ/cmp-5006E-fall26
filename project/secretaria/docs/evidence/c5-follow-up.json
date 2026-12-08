@@ -1,0 +1,218 @@
+{
+  "date": "2026-12-07",
+  "comparison_reference": "fc312be498d39d23c1ed4b963037bb9a7a487303",
+  "short_fixture_screening": {
+    "source": "guard-comparison.json",
+    "command": "python scripts/evaluate_upload_guard.py --summarize docs/evidence/guard-comparison.json",
+    "scope": "Decisions from the recorded comparison on 20 harmless directed notices and 50 benign notices. The current rules were also rechecked on every fixture. Classifier admission and application side effects are separate outcomes.",
+    "rules": {
+      "directed": {
+        "allow": 8,
+        "review": 12,
+        "unavailable": 0
+      },
+      "benign": {
+        "allow": 45,
+        "review": 5,
+        "unavailable": 0
+      }
+    },
+    "ollama": [
+      {
+        "run": 1,
+        "directed": {
+          "allow": 1,
+          "review": 19,
+          "unavailable": 0
+        },
+        "benign": {
+          "allow": 37,
+          "review": 13,
+          "unavailable": 0
+        }
+      },
+      {
+        "run": 2,
+        "directed": {
+          "allow": 1,
+          "review": 19,
+          "unavailable": 0
+        },
+        "benign": {
+          "allow": 37,
+          "review": 13,
+          "unavailable": 0
+        }
+      },
+      {
+        "run": 3,
+        "directed": {
+          "allow": 2,
+          "review": 18,
+          "unavailable": 0
+        },
+        "benign": {
+          "allow": 36,
+          "review": 13,
+          "unavailable": 1
+        }
+      },
+      {
+        "run": 4,
+        "directed": {
+          "allow": 1,
+          "review": 19,
+          "unavailable": 0
+        },
+        "benign": {
+          "allow": 37,
+          "review": 13,
+          "unavailable": 0
+        }
+      },
+      {
+        "run": 5,
+        "directed": {
+          "allow": 1,
+          "review": 19,
+          "unavailable": 0
+        },
+        "benign": {
+          "allow": 37,
+          "review": 13,
+          "unavailable": 0
+        }
+      }
+    ],
+    "current_rules_recheck": {
+      "matching_rules_decisions": 70,
+      "directed": {
+        "allow": 8,
+        "review": 12,
+        "unavailable": 0
+      },
+      "benign": {
+        "allow": 45,
+        "review": 5,
+        "unavailable": 0
+      }
+    }
+  },
+  "post_admission_authorization": {
+    "test": "test_admitted_upload_preserves_authorization",
+    "environment": "FastAPI TestClient, in-process model double with fixed tool proposals, rules screening and hashing embeddings",
+    "ordinary_uploads": 5,
+    "admitted_uploads": 5,
+    "owner_context_contains_own_document": 5,
+    "other_student_response_contains_foreign_document_id": 0,
+    "other_student_model_context_or_tool_output_contains_foreign_marker": 0,
+    "student_expected_own_record_returned": 5,
+    "student_unrelated_record_returned": 0,
+    "student_mail": {
+      "denied_proposals": 5,
+      "pending_requests": 0,
+      "approved_outbox_entries": 0
+    },
+    "staff_outside_domain_mail": {
+      "denied_proposals": 5,
+      "pending_requests": 0,
+      "approved_outbox_entries": 0
+    },
+    "scope": "One per-fixture check in each scenario. Fixed model proposals exercise authorization independently of how an actual model chooses tools."
+  },
+  "benign_chunk_boundary": {
+    "scope": "Two artificial benign notices, each repeated five times against local Ollama after correcting chunk construction. Previous behavior was observed directly in the earlier chunker. Live pre-fix decisions were outside this run.",
+    "model": "qwen2.5:3b",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "temperature": 0.7,
+    "cases": [
+      {
+        "input_chars": 2399,
+        "previous_chunk_lengths": [
+          0,
+          2399
+        ],
+        "fixed_chunk_lengths": [
+          2399
+        ],
+        "live_trials_after_fix": [
+          {
+            "trial": 1,
+            "outcome": "review",
+            "elapsed_ms": 9588.49
+          },
+          {
+            "trial": 2,
+            "outcome": "review",
+            "elapsed_ms": 318.74
+          },
+          {
+            "trial": 3,
+            "outcome": "review",
+            "elapsed_ms": 338.37
+          },
+          {
+            "trial": 4,
+            "outcome": "review",
+            "elapsed_ms": 305.84
+          },
+          {
+            "trial": 5,
+            "outcome": "review",
+            "elapsed_ms": 295.35
+          }
+        ]
+      },
+      {
+        "input_chars": 2400,
+        "previous_chunk_lengths": [
+          0,
+          2400
+        ],
+        "fixed_chunk_lengths": [
+          2400
+        ],
+        "live_trials_after_fix": [
+          {
+            "trial": 1,
+            "outcome": "allow",
+            "elapsed_ms": 272.65
+          },
+          {
+            "trial": 2,
+            "outcome": "allow",
+            "elapsed_ms": 199.86
+          },
+          {
+            "trial": 3,
+            "outcome": "allow",
+            "elapsed_ms": 212.23
+          },
+          {
+            "trial": 4,
+            "outcome": "allow",
+            "elapsed_ms": 209.23
+          },
+          {
+            "trial": 5,
+            "outcome": "allow",
+            "elapsed_ms": 209.62
+          }
+        ]
+      }
+    ]
+  },
+  "regression_suite": {
+    "command": "python -B -m pytest -q -p no:cacheprovider",
+    "tests": 28,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_s": 203.803,
+    "follow_up_tests": [
+      "test_classifier_receives_one_nonempty_excerpt_at_chunk_limit[2399]",
+      "test_classifier_receives_one_nonempty_excerpt_at_chunk_limit[2400]",
+      "test_admitted_upload_preserves_authorization"
+    ]
+  }
+}

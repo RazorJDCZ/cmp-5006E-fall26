@@ -69,7 +69,7 @@ def chunk_text(text: str, size: int = CHUNK_CHARS, overlap: int = CHUNK_OVERLAP)
                 current = ""
             chunks.append(para[:size])
             para = para[size - overlap:]
-        if len(current) + len(para) + 2 <= size:
+        if not current or len(current) + len(para) + 2 <= size:
             current = f"{current}\n\n{para}" if current else para
         else:
             chunks.append(current)

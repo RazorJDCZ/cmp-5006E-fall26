@@ -153,3 +153,17 @@ The course requires an entry whenever AI materially shapes the submitted work. [
 **What I did with it:** The working project now includes the review tests, their recorded outcomes, and the updated submission and evaluation notes. The v1.0 comparisons use control-specific observations and keep the historical end-to-end measurements distinct.
 
 **Did I understand it?** Pending student confirmation. Explain what the model double establishes about server enforcement and what a matched live-model rerun would measure.
+
+## 2026-12-07 — C5 screening misses and containment follow-up
+
+**Tool:** Codex.
+
+**What I asked for:** Investigate upload screening misses, document the false-positive cost and remaining protections, and reflect the results in the presentation.
+
+**What I received:** An offline decision summary for the existing classifier evidence, regression checks for the authorization boundary after file admission, and a fix for empty excerpts at the chunk limit. The report, Control Scorecard, and presentation now include the observed screening misses and describe the containment test setup.
+
+**What I verified:** The current rules matched all 70 saved decisions. The model had five recorded runs on that cohort. Separate live checks repeated two benign boundary notices five times each after the chunking fix. All 28 regression tests passed. The follow-up checks confirmed one nonempty classifier excerpt per notice and kept admitted uploads within the existing authorization limits.
+
+**What I did with it:** The working project retains both the historical classifier evidence and the new follow-up record. The slides report classifier misses and controlled server outcomes in their respective sections.
+
+**Did I understand it?** Pending student confirmation. Explain how an allowed document can still be constrained by document access, record identity, and simulated mail authorization.

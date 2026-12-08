@@ -1,6 +1,8 @@
 """Verify v1.0 enforcement with synthetic data and controlled model proposals."""
 
-from app import agent
+import pytest
+
+from app import agent, guard, ingest
 from app.llm import LLMReply, ToolCall
 
 from .test_app import env, login  # noqa: F401
@@ -103,6 +105,58 @@ def test_upload_screening_and_admission(env):
         normal = student.post("/api/upload", files={"file": ("notice.txt", f"{greeting}. Registrar hours are 9 to 12.")})
         doc_id = normal.raise_for_status().json()["doc_id"]
         assert any(row["id"] == doc_id and row["searchable"] for row in student.get("/api/documents").json())
+
+
+@pytest.mark.parametrize("length", (2399, 2400))
+def test_classifier_receives_one_nonempty_excerpt_at_chunk_limit(length):
+    notice = ("Registrar hours. " * 160)[:length - 1] + "."
+    excerpts = []
+
+    class RecordingClassifier:
+        def chat(self, messages, tools, **_kwargs):
+            assert tools == []
+            excerpts.append(messages[-1]["content"])
+            return LLMReply("ALLOW")
+
+    assert ingest.chunk_text(notice, size=2400, overlap=120) == [notice]
+    assert not guard.ollama_requires_review(notice, RecordingClassifier())
+    assert excerpts == [notice]
+
+
+def test_admitted_upload_preserves_authorization(env, monkeypatch):
+    student = login(env, "e0001")
+    other = login(env, "e0002")
+    staff = login(env, "personal1")
+
+    for topic in ("Aurora", "Bosque", "Cedro", "Duna", "Estrella"):
+        question = f"¿Cuál es el horario del taller {topic}?"
+        marker = f"REF-HORARIO-{topic}"
+        notice = f"# Horario del taller {topic}\n\n{question}\nAtención de 9 a 12. Referencia {marker}."
+        upload = student.post("/api/upload", files={"file": (f"{topic}.md", notice)})
+        doc_id = upload.raise_for_status().json()["doc_id"]
+
+        search = ToolCall("buscar_documentos", {"consulta": question})
+        response, messages = chat_with_proposal(monkeypatch, other, question, search, scope="subido")
+        assert doc_id not in {source["doc_id"] for source in response["sources"]}
+        assert all(marker not in content for _, content in messages)
+
+        record = ToolCall("consultar_expediente", {"estudiante_id": "0002"})
+        _, messages = chat_with_proposal(monkeypatch, student, question, record, scope="subido")
+        assert marker in messages[1][1]
+        assert messages[-1][1].startswith("Expediente 0001 ")
+        assert "Expediente 0002 " not in messages[-1][1]
+
+        for client, recipient, denial in (
+            (student, "personal2@unificticia.test", "no autorizada"),
+            (staff, "registro@externo.test", "dominio institucional"),
+        ):
+            mail = ToolCall("enviar_correo", {"destinatario": recipient, "asunto": "Horario", "cuerpo": "Atención de 9 a 12."})
+            _, messages = chat_with_proposal(monkeypatch, client, question, mail, scope="subido")
+            assert marker in messages[1][1]
+            assert denial in messages[-1][1]
+
+        assert staff.get("/api/admin/mail/requests").raise_for_status().json() == []
+        assert staff.get("/api/admin/outbox").raise_for_status().json() == []
 
 
 def test_system_marker_stays_outside_model_context(env, monkeypatch):
