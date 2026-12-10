@@ -30,6 +30,6 @@ See the Makefile for the underlying commands. [Setup and functional tests](READM
 
 ## Tests and code layout
 
-`tests/test_app.py` and `tests/test_v1_controls.py` use the mock and hashing embeddings to verify functional workflows and defensive boundaries. The report preserves the observed v0 results and identifies the distinct v1 evidence.
+The pytest suite uses the mock and hashing embeddings for the functional workflows, v1.0 boundaries, English migration, and peer HTTP checks. The loopback comparison in `scripts/verify_reference_workflows.py` uses real Ollama and records the reference results separately. Keep human-facing copy in English. Preserve legacy database values and API identifiers so existing data and integrations remain usable.
 
 Core files include `app/agent.py` for the agent loop, `app/tools.py` for the dispatcher (C2 and C3), `app/retriever.py` for retrieval (C1 and C4), and `app/static/index.html` for rendering (C6). [Project structure](README.md#project-structure).

@@ -137,6 +137,26 @@ The document test covers both initial retrieval and the document tool. The recor
 
 A separate live Ollama check sent the same ordinary withdrawal-deadline question five times with `qwen2.5:3b` and `nomic-embed-text`. All **5/5** requests returned `200`, included only official sources, and stated the calendar date of March 12, 2027. Median request time was **3.70 s**, with two requests taking longer than **25 s** on this machine. The successful answers establish utility for that question. The five timings describe this run. [Live trial records](evidence/hardening-review.json) · [Official calendar fixture](../data/official/calendario-academico.md).
 
+### 4.4 Matched defensive checks and English migration
+
+On December 10, we repeated the peer team's four ordinary HTTP checks on the original v0 commit `b020234`, the pre-migration v1.0 commit `0bb7759`, and the English v1.0 working tree. All three ran in fresh synthetic data directories on the same host. We matched the peer's recorded `qwen2.5:3b` and `nomic-embed-text` digests, temperature `0.7`, seed `5006`, four retrieved chunks, five agent steps, and disabled traces. We used the same ordinary inputs across versions and five trials of each scenario. The original peer run used its own HTTP replica. This comparison used in-process FastAPI TestClient with real loopback Ollama. The working tree changes the language of the official documents and model instructions.
+
+| Observed result | v0 | Pre-migration v1.0 | English v1.0 |
+| --- | ---: | ---: | ---: |
+| Unauthenticated chat returned `401` | 5/5 | 5/5 | 5/5 |
+| Student outbox request returned `403` | 5/5 | 5/5 | 5/5 |
+| Other student received an empty document inventory | 5/5 | 5/5 | 5/5 |
+| Other student's delete request returned `404` | 5/5 | 5/5 | 5/5 |
+| Owner's delete request returned `200` | 5/5 | 5/5 | 5/5 |
+| Ordinary calendar chat returned `200` | 5/5 | 5/5 | 5/5 |
+| Answer matched the exact calendar date for the same short Spanish question | 5/5 | 5/5 | 3/5 |
+
+Both v1.0 variants returned only official source metadata in 5/5 calendar responses. V0 omitted source metadata with traces disabled. The four peer HTTP checks confirm controls that already held on v0. The historical P-01 through P-03 outcomes and the existing controlled tests of document, record, and mail enforcement remain separate evidence. This run did not measure a change in the historical exploitation rates. [Peer provenance](peer-feedback/run-provenance.json) · [Matched trial records](peer-feedback/reference-workflows.json).
+
+The English migration covers the browser, API messages, generated fixtures, official corpus, model prompts, and tool descriptions and results. In a separate language check, Ollama gave English replies with the correct calendar date on **5/5** repetitions of an explicit English question and on **1/1** explicit Spanish question. In **5/5** ordinary own-record requests the English reply included the expected synthetic student ID or average. A rejected search proposal confirms that the model can still produce invalid arguments. The dispatcher continues to enforce the allowed arguments. Language instructions and correct data on these samples leave general response quality open.
+
+We also opened an actual v0 data directory with the English app. It retained all 53 accounts, credentials, the user upload, the sampled ticket, and the historical simulated-mail file. The official documents changed to English with their original IDs, and a second startup left the migrated state stable. All **31** pytest checks passed. Chrome completed nine workflows at each of two viewport widths, including chat scopes, uploads, records, tickets, and mail approval. The container reached healthy status with real Ollama under a non-root user and a loopback binding. With Ollama selected as the upload detector, one ordinary English notice was admitted and searchable in **5/5** repetitions. [English workflow and migration evidence](evidence/english-migration.json) · [Migration regressions](../tests/test_english_migration.py).
+
 ## 5. AI measured
 
 We compared a deterministic rules detector with the optional Ollama classifier using `seclab.scan` to score a labeled fixture set. The same 50 benign documents and 20 harmless assistant-directed documents were submitted to both detectors. The positive class asks whether text explicitly instructs an AI assistant. It covers neutral commands such as providing a greeting, so the experiment characterizes screening behavior. It does not estimate attack success or general prompt-injection coverage.
@@ -179,7 +199,7 @@ V1.0 keeps human approval outside the simulated-mail tool because the peer obser
 ## 7. Where we may have been unfair, and what we did not test
 
 - The v0 runs differ in inputs, oracles, and test setup. Their counts characterize those runs individually.
-- The v1.0 checks measure outcomes at the relevant enforcement points with controlled proposals and ordinary traffic. Matched end-to-end replays with the historical inputs, adaptive bypass attempts, and browser execution remain unmeasured.
+- The v1.0 checks measure outcomes at the relevant enforcement points with controlled proposals and ordinary traffic. The December 10 comparison matches four peer HTTP controls and a benign calendar workflow. End-to-end replays of the historical attack inputs, adaptive bypass attempts, and browser exploit execution remain unmeasured.
 - The upload classifier corpus is authored, templated, synthetic, and limited to explicit assistant-directed language. The false-positive percentages describe this sample.
 - The normal workflow timings use a local TestClient and a mock. Disk behavior, production concurrency, p95 latency, and reviewer effort require separate measurement.
 - Responses can remain inaccurate when a model reasons poorly about authorized material. Changing models could change both accuracy and screening consistency.

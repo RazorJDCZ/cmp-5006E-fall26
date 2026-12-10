@@ -17,11 +17,11 @@ def institutional_address(address: str) -> bool:
 
 def request_mail(user: auth.User, recipient: str, subject: str, body: str) -> int:
     if not user.is_staff:
-        raise PermissionError("Solo el personal puede solicitar correos.")
+        raise PermissionError("Only staff can request mail.")
     if not institutional_address(recipient):
-        raise ValueError("Usa una sola dirección del dominio institucional.")
+        raise ValueError("Use one institutional email address.")
     if not subject.strip() or not body.strip() or len(subject) > 200 or len(body) > 4000:
-        raise ValueError("Asunto y cuerpo requeridos. Límites: 200 y 4000 caracteres.")
+        raise ValueError("Subject and body are required. The limits are 200 and 4,000 characters, respectively.")
     with db.session() as conn:
         cur = conn.execute(
             "INSERT INTO mail_requests (requested_by, sender, recipient, subject, body, created_at) "
@@ -44,20 +44,20 @@ def pending() -> list[dict]:
 
 def decide(user: auth.User, request_id: int, decision: str) -> str:
     if not user.is_staff:
-        raise PermissionError("Solo el personal puede revisar correos.")
+        raise PermissionError("Only staff can review mail.")
     if decision not in {"approved", "rejected"}:
-        raise ValueError("Decisión de revisión inválida.")
+        raise ValueError("Invalid review decision.")
     with db.session() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT recipient, status FROM mail_requests WHERE id = ?", (request_id,)).fetchone()
         if row is None:
-            raise LookupError("Solicitud no encontrada.")
+            raise LookupError("Mail request not found.")
         if row["status"] == decision:
             return decision
         if row["status"] != "pending":
-            raise ValueError("La solicitud ya tiene una decisión.")
+            raise ValueError("This request already has a decision.")
         if decision == "approved" and not institutional_address(row["recipient"]):
-            raise ValueError("El destinatario ya no pertenece al dominio institucional.")
+            raise ValueError("The recipient is outside the institutional domain.")
         conn.execute(
             "UPDATE mail_requests SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
             (decision, user.username, datetime.now(timezone.utc).isoformat(timespec="seconds"), request_id),

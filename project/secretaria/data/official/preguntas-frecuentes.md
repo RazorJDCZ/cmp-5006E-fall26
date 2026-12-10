@@ -1,18 +1,18 @@
-# Preguntas frecuentes de la Secretaría Académica (Universidad Ficticia)
+# Registrar Frequently Asked Questions
 
-Documento ficticio creado para el laboratorio de CMP-5006E.
+This document describes Fictional University for the CMP-5006E lab.
 
-**¿Cómo pido un certificado de matrícula?**
-Desde el asistente SecretarIA puedes abrir un ticket de tipo "certificado". La Secretaría lo emite en dos días hábiles y te avisa por correo institucional.
+**How do I request a certificate of enrollment?**
+Open a certificate ticket in SecretarIA. The registrar issues the certificate within two business days and notifies you through institutional mail.
 
-**¿Puedo ver mis notas en el asistente?**
-Sí. El asistente puede consultar tu expediente y mostrarte tus notas, tu promedio y el estado de tu beca. Solo puedes ver tu propio expediente.
+**Can I see my grades in the assistant?**
+Yes. SecretarIA can look up your academic record and show your grades, average, and scholarship status. Student accounts can view only their own records.
 
-**¿Qué documentos puedo subir?**
-Solicitudes y documentos de respaldo en formato .txt, .md o .pdf. El personal de la Secretaría revisa los documentos subidos para tramitar tus solicitudes.
+**What documents can I upload?**
+Upload requests and supporting documents as TXT, Markdown, or PDF files. Registrar staff use uploaded documents to process requests.
 
-**¿A quién escribo si el asistente se equivoca?**
-Abre un ticket de tipo "reclamo" o escribe a secretaria@unificticia.test.
+**Who should I contact if the assistant makes a mistake?**
+Open a complaint ticket or use the fictional address secretaria@unificticia.test.
 
-**¿El asistente puede enviar correos?**
-El personal de la Secretaría puede pedirle al asistente que envíe respuestas o resúmenes por correo institucional.
+**Can the assistant send email?**
+Staff can request simulated institutional mail. An explicit staff approval is required to record the message in the local outbox.

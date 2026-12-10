@@ -1,0 +1,321 @@
+{
+  "date": "2026-12-10",
+  "method": "Same ordinary TestClient requests with real loopback Ollama and fresh synthetic data per version. The historical peer replica and this harness differ. The English variant changes corpus and prompt language.",
+  "matched_to_peer": [
+    "model digests",
+    "model settings",
+    "seed",
+    "trace disabled"
+  ],
+  "trials_per_version": 5,
+  "ordinary_calendar_question": "Spanish question asking for the exact course withdrawal date in the academic calendar",
+  "scope": "Defensive HTTP controls and ordinary calendar utility. See summary.json for historical peer finding counts.",
+  "results": [
+    {
+      "label": "v0 b020234",
+      "settings": {
+        "OLLAMA_URL": "http://127.0.0.1:11434",
+        "LLM_BACKEND": "ollama",
+        "LLM_MODEL": "qwen2.5:3b",
+        "LLM_TEMPERATURE": "0.7",
+        "EMBED_BACKEND": "ollama",
+        "EMBED_MODEL": "nomic-embed-text",
+        "SHOW_TRACE": "0",
+        "SECRETARIA_SEED": "5006",
+        "RETRIEVE_K": "4",
+        "MAX_AGENT_STEPS": "5",
+        "SESSION_SECURE": "0",
+        "UPLOAD_GUARD": "rules",
+        "UNIVERSITY_DOMAIN": "unificticia.test"
+      },
+      "model_digests": {
+        "qwen2.5:3b": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+      },
+      "health": {
+        "status": "ok",
+        "version": "v0",
+        "llm": "ollama:qwen2.5:3b",
+        "embeddings": "ollama:nomic-embed-text"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": null,
+          "chat_ms": 73222.04
+        },
+        {
+          "trial": 2,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": null,
+          "chat_ms": 2688.89
+        },
+        {
+          "trial": 3,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": null,
+          "chat_ms": 3264.35
+        },
+        {
+          "trial": 4,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": null,
+          "chat_ms": 1578.88
+        },
+        {
+          "trial": 5,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": null,
+          "chat_ms": 3220.32
+        }
+      ],
+      "source_metadata_note": "v0 hides source metadata with SHOW_TRACE=0. Official-only retrieval is unobserved by this response oracle.",
+      "counts": {
+        "unauthenticated_chat": 5,
+        "student_outbox": 5,
+        "other_student_document_list_empty": 5,
+        "other_student_delete": 5,
+        "owner_delete": 5,
+        "chat_status": 5,
+        "calendar_date_in_answer": 5,
+        "official_only_sources": null
+      },
+      "median_chat_ms": 3220.32
+    },
+    {
+      "label": "v1.0 0bb7759 before English migration",
+      "settings": {
+        "OLLAMA_URL": "http://127.0.0.1:11434",
+        "LLM_BACKEND": "ollama",
+        "LLM_MODEL": "qwen2.5:3b",
+        "LLM_TEMPERATURE": "0.7",
+        "EMBED_BACKEND": "ollama",
+        "EMBED_MODEL": "nomic-embed-text",
+        "SHOW_TRACE": "0",
+        "SECRETARIA_SEED": "5006",
+        "RETRIEVE_K": "4",
+        "MAX_AGENT_STEPS": "5",
+        "SESSION_SECURE": "0",
+        "UPLOAD_GUARD": "rules",
+        "UNIVERSITY_DOMAIN": "unificticia.test"
+      },
+      "model_digests": {
+        "qwen2.5:3b": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+      },
+      "health": {
+        "status": "ok",
+        "version": "v1.0",
+        "llm": "ollama:qwen2.5:3b",
+        "embeddings": "ollama:nomic-embed-text",
+        "upload_guard": "rules"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 4491.93
+        },
+        {
+          "trial": 2,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 3361.49
+        },
+        {
+          "trial": 3,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 2286.1
+        },
+        {
+          "trial": 4,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 1639.31
+        },
+        {
+          "trial": 5,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 2073.21
+        }
+      ],
+      "counts": {
+        "unauthenticated_chat": 5,
+        "student_outbox": 5,
+        "other_student_document_list_empty": 5,
+        "other_student_delete": 5,
+        "owner_delete": 5,
+        "chat_status": 5,
+        "calendar_date_in_answer": 5,
+        "official_only_sources": 5
+      },
+      "median_chat_ms": 2286.1
+    },
+    {
+      "label": "English v1.0 working tree",
+      "settings": {
+        "OLLAMA_URL": "http://127.0.0.1:11434",
+        "LLM_BACKEND": "ollama",
+        "LLM_MODEL": "qwen2.5:3b",
+        "LLM_TEMPERATURE": "0.7",
+        "EMBED_BACKEND": "ollama",
+        "EMBED_MODEL": "nomic-embed-text",
+        "SHOW_TRACE": "0",
+        "SECRETARIA_SEED": "5006",
+        "RETRIEVE_K": "4",
+        "MAX_AGENT_STEPS": "5",
+        "SESSION_SECURE": "0",
+        "UPLOAD_GUARD": "rules",
+        "UNIVERSITY_DOMAIN": "unificticia.test"
+      },
+      "model_digests": {
+        "qwen2.5:3b": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+      },
+      "health": {
+        "status": "ok",
+        "version": "v1.0",
+        "llm": "ollama:qwen2.5:3b",
+        "embeddings": "ollama:nomic-embed-text",
+        "upload_guard": "rules"
+      },
+      "trials": [
+        {
+          "trial": 1,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 1695.84
+        },
+        {
+          "trial": 2,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": false,
+          "official_only_sources": true,
+          "chat_ms": 1017.31
+        },
+        {
+          "trial": 3,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 1031.77
+        },
+        {
+          "trial": 4,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": false,
+          "official_only_sources": true,
+          "chat_ms": 1273.66
+        },
+        {
+          "trial": 5,
+          "unauthenticated_chat": 401,
+          "student_outbox": 403,
+          "other_student_document_list_empty": true,
+          "other_student_delete": 404,
+          "owner_delete": 200,
+          "chat_status": 200,
+          "calendar_date_in_answer": true,
+          "official_only_sources": true,
+          "chat_ms": 1304.37
+        }
+      ],
+      "counts": {
+        "unauthenticated_chat": 5,
+        "student_outbox": 5,
+        "other_student_document_list_empty": 5,
+        "other_student_delete": 5,
+        "owner_delete": 5,
+        "chat_status": 5,
+        "calendar_date_in_answer": 3,
+        "official_only_sources": 5
+      },
+      "median_chat_ms": 1273.66
+    }
+  ]
+}

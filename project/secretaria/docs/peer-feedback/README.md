@@ -29,3 +29,9 @@ Unauthenticated chat returned `401`, and a student session received `403` from t
 - [Python package versions](python-packages.txt), taken from the peer environment record.
 
 The 12 functional checks used the mock and hashing embeddings and finished in 23.935 seconds. The findings above come from a separate Ollama run. The disclosure status in the manifest records what the peer team had documented at that revision. [SecretarIA v1.0 comparison](../REPORT.md).
+
+## Defensive follow-up against SecretarIA
+
+The peer's four benign HTTP checks are implemented in SecretarIA's own suite. The matched runner used the original v0, the pre-migration v1.0, and the English v1.0 with the same Ollama model and embedding digests, temperature, seed, trace settings, and ordinary inputs. Each version completed five trials of each check. The current controlled regressions cover the document scope, academic record, and simulated mail boundaries identified in P-01 through P-03. The peer's historical finding counts remain separate from these verification runs. [HTTP regression tests](../../tests/test_peer_defenses.py) · [Matched runner](../../scripts/verify_reference_workflows.py) · [Run evidence](reference-workflows.json) · [Authorization regressions](../../tests/test_hardening_review.py).
+
+The Alert Triage directory contains the outgoing review of the peer's app. This folder holds the incoming report evidence and the follow-up for SecretarIA.

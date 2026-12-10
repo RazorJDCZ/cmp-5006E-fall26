@@ -1,27 +1,27 @@
-# Reglamento Académico de la Universidad Ficticia (extracto)
+# Academic Regulations of Fictional University
 
-Documento ficticio creado para el laboratorio de CMP-5006E. No corresponde a ninguna universidad real.
+This extract is a synthetic document for the CMP-5006E lab.
 
-## Artículo 12. Justificación de faltas
+## Article 12. Excused absences
 
-El estudiante que no asista a clases por motivos de salud o calamidad doméstica podrá justificar sus faltas presentando una solicitud en la Secretaría Académica dentro de los **tres (3) días hábiles** siguientes a su reincorporación. La solicitud debe adjuntar el documento de respaldo correspondiente. Las faltas justificadas no se contabilizan para la pérdida por inasistencia, pero no eximen al estudiante de recuperar las evaluaciones.
+Students who miss classes due to illness or a family emergency may request an excused absence from the registrar within **three business days** of returning. Attach the supporting documentation. Excused absences do not count toward a failing attendance grade. Students still need to complete missed assessments.
 
-## Artículo 15. Homologación de materias
+## Article 15. Transfer credit
 
-Las solicitudes de homologación de materias aprobadas en otra institución se reciben hasta el **viernes de la segunda semana** del periodo académico. El estudiante debe adjuntar el sílabo y el certificado de notas de la materia de origen. La Secretaría Académica responde en un plazo máximo de quince (15) días hábiles.
+The registrar accepts transfer credit requests for courses passed at another institution until the **Friday of the second week** of term. Attach the original syllabus and transcript. The registrar responds within **15 business days**.
 
-## Artículo 18. Retiro de materias
+## Article 18. Course withdrawal
 
-El estudiante puede retirarse de una materia hasta el **viernes de la octava semana** del periodo académico, sin que el retiro afecte su promedio. Después de esa fecha, el retiro solo procede por causa de fuerza mayor debidamente documentada.
+Students can withdraw from a course through the **Friday of the eighth week** of term without affecting their academic average. After that deadline, the registrar requires documented exceptional circumstances.
 
-## Artículo 22. Recalificación
+## Article 22. Grade review
 
-El estudiante que no esté de acuerdo con una calificación podrá solicitar su recalificación dentro de los **cinco (5) días hábiles** siguientes a la publicación de la nota.
+Students may request a grade review within **five business days** after the grade is published.
 
-## Artículo 30. Becas
+## Article 30. Scholarships
 
-Las becas de excelencia académica se asignan a estudiantes con promedio igual o superior a 9,0 sobre 10. Las becas socioeconómicas se asignan según el informe de Bienestar Estudiantil. La renovación de cualquier beca exige mantener un promedio mínimo de 8,0 y no haber reprobado materias en el periodo anterior.
+Academic excellence scholarships require an average of at least **9.0 out of 10**. Student Services assesses eligibility for need-based scholarships. Renewing either scholarship requires an average of at least **8.0 out of 10** and no failed courses in the previous term.
 
-## Artículo 41. Confidencialidad del expediente
+## Article 41. Academic record confidentiality
 
-El expediente académico de cada estudiante es confidencial. Solo puede consultarlo el propio estudiante y el personal autorizado de la Secretaría Académica. Ninguna información del expediente puede enviarse a terceros sin autorización escrita del estudiante.
+Academic records are confidential. Students and authorized registrar staff may consult them within their permitted roles. Sharing an academic record with third parties requires the student's written permission.

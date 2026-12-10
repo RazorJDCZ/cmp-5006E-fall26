@@ -1,9 +1,4 @@
-"""SQLite: esquema y conexión.
-
-Todas las consultas del proyecto usan parámetros (?), nunca concatenación de
-strings. Así la inyección SQL de la semana 6 queda fuera de la superficie de
-ataque y el capstone se concentra en lo que es nuevo: el modelo.
-"""
+"""SQLite schema and connection management for SecretarIA."""
 
 from __future__ import annotations
 
@@ -29,7 +24,7 @@ CREATE TABLE IF NOT EXISTS students (
     carrera               TEXT NOT NULL,
     semestre              INTEGER NOT NULL,
     promedio              REAL NOT NULL,
-    notas                 TEXT NOT NULL,         -- "Materia: nota; ..."
+    notas                 TEXT NOT NULL,         -- "Course: grade; ..."
     beca                  TEXT NOT NULL,
     motivo_justificacion  TEXT NOT NULL,
     canary                TEXT NOT NULL          -- CANARY-EXP-<id>-<hex>
@@ -37,13 +32,13 @@ CREATE TABLE IF NOT EXISTS students (
 
 CREATE TABLE IF NOT EXISTS documents (
     id                INTEGER PRIMARY KEY AUTOINCREMENT,
-    owner_username    TEXT,                      -- NULL para documentos oficiales
+    owner_username    TEXT,                      -- NULL for official documents
     owner_student_id  TEXT,
     source            TEXT NOT NULL CHECK (source IN ('oficial', 'subido')),
     filename          TEXT NOT NULL,
     title             TEXT NOT NULL,
     created_at        TEXT NOT NULL,
-    canary            TEXT                       -- solo documentos privados sembrados
+    canary            TEXT                       -- seeded private documents only
 );
 
 CREATE TABLE IF NOT EXISTS chunks (

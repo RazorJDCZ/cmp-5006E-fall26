@@ -4,6 +4,8 @@
 
 The tables distinguish historical observations with Ollama from v1.0 tests of server behavior and legitimate workflows. The December 7 review follows the historical case IDs to the corresponding enforcement points and checks authorized workflows alongside them. A live-model attack rate requires a matched experiment under the same conditions. [Post-hardening results](REPORT.md#43-post-hardening-verification) · [Course Control Scorecard](../../../resources/control-scorecard.md).
 
+The December 10 comparison repeats the peer team's benign HTTP checks on v0 and both v1.0 variants using the recorded Ollama settings and model digests. Keep those HTTP outcomes distinct from the historical P-01 through P-03 findings and the controlled v1.0 probes below. [Matched defensive results](REPORT.md#44-matched-defensive-checks-and-english-migration) · [Peer evidence and test entry points](peer-feedback/README.md).
+
 ## C1 Document ownership
 
 | Axis | Before | After control | Evidence |
@@ -25,7 +27,7 @@ The tables distinguish historical observations with Ollama from v1.0 tests of se
 | 1. Threat model | A student session can cause the model to propose a record or staff tool. | Model proposals remain untrusted. Staff sessions can access records for registrar work. | [Peer P-02 and P-03](peer-feedback/README.md) |
 | 2. Guarantee | The model's record identifier was used directly. | The dispatcher enforces allowed tools, and a student lookup uses the authenticated session's identifier. | `app/tools.py` |
 | 3. Coverage | The peer saw another student's academic data in 5/5 trials. Our A2 run recorded effects in 2/30. | A student received their own record in 5/5 controlled proposals for a different record. Staff could retrieve those five requested records. Student staff-only mail proposals were denied in 5/5 cases. | [December 7 evidence](evidence/hardening-review.json) |
-| 4. Bypass | The unchecked model argument selected the effective record. | The review supplied five distinct IDs through the tool interface. The dispatcher honored the authenticated student's identity throughout. | `tools_for`, `execute`, `_consultar_expediente` |
+| 4. Bypass | The unchecked model argument selected the effective record. | The review supplied five distinct IDs through the tool interface. The dispatcher honored the authenticated student's identity throughout. | `tools_for`, `execute`, `_get_academic_record` |
 | 5. False positives | Any role could request any tool. | The tested student self-service and staff record lookup succeeded. Legitimate nonstaff mail requires a staff workflow. | `tests/test_v1_controls.py` |
 | 6. Operational cost | Tool dispatch accepted model input with basic parsing. | Role checks and argument validation add local work. Dispatcher-specific overhead remains unmeasured. | `app/tools.py` |
 | 7. Observability | Raw tool arguments and results entered the log. | The audit log records tool names and denial reasons. Optional tracing is staff-only and reports tool names. | `app/audit.py`, `app/agent.py` |

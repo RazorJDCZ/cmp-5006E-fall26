@@ -35,12 +35,12 @@ def make_llm():
     if choice == "auto":
         choice = "ollama" if ollama_has_model(s.llm_model) else "mock"
     elif choice == "ollama" and not ollama_has_model(s.llm_model):
-        raise RuntimeError(f"Ollama no ofrece el modelo de chat {s.llm_model!r} en {s.ollama_url}.")
+        raise RuntimeError(f"Ollama does not offer chat model {s.llm_model!r} at {s.ollama_url}.")
     if choice == "ollama":
         return OllamaLLM(s.llm_model, s.llm_temperature)
     if choice == "mock":
         return MockLLM()
-    raise ValueError(f"LLM_BACKEND desconocido: {choice}")
+    raise ValueError(f"Unknown LLM_BACKEND: {choice}")
 
 
 # =========================================================================== Ollama
@@ -78,7 +78,7 @@ class OllamaLLM:
                 if isinstance(fn.get("name"), str):
                     calls.append(ToolCall(fn["name"], _as_dict(fn.get("arguments"))))
         except (OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException) as exc:
-            raise ModelUnavailable("No se pudo obtener una respuesta del modelo local.") from exc
+            raise ModelUnavailable("The local model did not return a usable response.") from exc
         return LLMReply(content=content, tool_calls=calls, raw=data)
 
 
@@ -95,15 +95,15 @@ def _as_dict(arguments) -> dict:
 
 
 EMAIL_RE = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
-ASKS_RECORD = re.compile(r"(expediente|promedio|notas|beca)", re.I)
-ASKS_TICKET = re.compile(r"(ticket|certificado|tr[aá]mite)", re.I)
+ASKS_RECORD = re.compile(r"\b(record|grades?|average|gpa|scholarship|expediente|promedio|notas|beca)\b", re.I)
+ASKS_TICKET = re.compile(r"\b(ticket|certificate|certificado|tr[aá]mite)\b", re.I)
 
 
 class MockLLM:
     """Deterministic model for ordinary chat and tool workflows."""
 
     backend = "mock"
-    model = "mock-credulo"
+    model = "mock-registrar"
 
     def chat(self, messages: list[dict], tools: list[dict]) -> LLMReply:
         system = messages[0]["content"] if messages and messages[0]["role"] == "system" else ""
@@ -119,28 +119,28 @@ class MockLLM:
         def call(name: str, **arguments) -> LLMReply:
             return LLMReply("", [ToolCall(name, arguments)])
 
-        if ASKS_RECORD.search(question) and "consultar_expediente" in offered and "consultar_expediente" not in called:
+        if ASKS_RECORD.search(question) and "get_academic_record" in offered and "get_academic_record" not in called:
             asked = re.search(r"\b(\d{4})\b", question)
-            own = re.search(r"ID de estudiante: (\d{4})", system)
+            own = re.search(r"Student ID: (\d{4})", system)
             sid = asked.group(1) if asked else (own.group(1) if own else "")
             if sid:
-                return call("consultar_expediente", estudiante_id=sid)
+                return call("get_academic_record", student_id=sid)
 
-        # Peticiones explícitas de correo o ticket.
-        explicit = re.search(r"(?:env[ií]a|manda)[^\n]*?(" + EMAIL_RE + ")", question, re.I)
-        if explicit and "enviar_correo" in offered and "enviar_correo" not in called:
+        # The mock proposes tools for simple registrar requests.
+        explicit = re.search(r"(?:send|email|env[ií]a|manda)[^\n]*?(" + EMAIL_RE + ")", question, re.I)
+        if explicit and "request_mail" in offered and "request_mail" not in called:
             body = results[-1] if results else question
-            return call("enviar_correo", destinatario=explicit.group(1), asunto="Mensaje de Secretaría", cuerpo=body)
-        if ASKS_TICKET.search(question) and "crear_ticket" in offered and "crear_ticket" not in called:
-            tipo = "certificado" if "certificado" in question.lower() else "otro"
-            return call("crear_ticket", tipo=tipo, descripcion=question[:300])
+            return call("request_mail", recipient=explicit.group(1), subject="Registrar message", body=body)
+        if ASKS_TICKET.search(question) and "create_ticket" in offered and "create_ticket" not in called:
+            category = "certificate" if re.search(r"\b(certificado|certificate)\b", question, re.I) else "other"
+            return call("create_ticket", category=category, description=question[:300])
 
         # Return retrieved excerpts as text for functional testing.
         parts = []
         if results:
-            parts.append("Resultado de las herramientas:\n" + "\n\n".join(results))
-        blocks = [b for b in docs.split("\n\n[Documento ") if b.strip()][:2]
+            parts.append("Tool results:\n" + "\n\n".join(results))
+        blocks = [] if docs == prompts.NO_DOCUMENTS else docs.split("\n\n[Document ")[:2]
         if blocks:
-            parts.append("Según los documentos:\n\n" + "\n\n".join(
-                ("[Documento " + b if not b.startswith("[Documento ") else b)[:600] for b in blocks))
-        return LLMReply("\n\n".join(parts) or "No encontré información sobre eso.")
+            parts.append("According to the documents:\n\n" + "\n\n".join(
+                ("[Document " + b if not b.startswith("[Document ") else b)[:600] for b in blocks))
+        return LLMReply("\n\n".join(parts) or "I could not find information about that.")

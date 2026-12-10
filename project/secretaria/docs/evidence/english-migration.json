@@ -1,0 +1,190 @@
+{
+  "date": "2026-12-10",
+  "baseline_before_english": "0bb77598b23f26e64e2bed6cc642f12163b8c9ff",
+  "pytest": {
+    "framework": "pytest",
+    "backend": "mock and hashing embeddings",
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "elapsed_s": 254.542
+  },
+  "browser": {
+    "browser": "158.0.8127.108",
+    "backend": "mock and hashing embeddings",
+    "viewports": [
+      {
+        "width": 1440,
+        "height": 900,
+        "horizontal_overflow": false,
+        "workflows_passed": 9
+      },
+      {
+        "width": 390,
+        "height": 844,
+        "horizontal_overflow": false,
+        "workflows_passed": 9
+      }
+    ],
+    "workflows": [
+      "English sign-in and invalid-password message",
+      "student and staff role visibility",
+      "official chat and citations",
+      "upload and uploaded-source chat",
+      "own academic record",
+      "certificate ticket",
+      "sign-out",
+      "staff mail request and approval",
+      "staff outbox and tickets"
+    ]
+  },
+  "docker": {
+    "health": {
+      "status": "ok",
+      "version": "v1.0",
+      "llm": "ollama:qwen2.5:3b",
+      "embeddings": "ollama:nomic-embed-text",
+      "upload_guard": "rules"
+    },
+    "homepage": 200,
+    "html_language": "en",
+    "loopback": true,
+    "csp": true,
+    "runtime_uid": 10001
+  },
+  "v0_runtime_upgrade": {
+    "source_revision": "b020234",
+    "backends": "mock and hashing embeddings",
+    "accounts_preserved": 53,
+    "owner_document_ids_preserved": [
+      16
+    ],
+    "existing_ticket_count": 1,
+    "unchanged_historical_mail": true,
+    "unchanged_credentials": true,
+    "unchanged_user_upload_text": true,
+    "official_ids_preserved": [
+      1,
+      2,
+      3
+    ],
+    "localized_official_titles": [
+      "Academic Calendar for Term 2027-I",
+      "Registrar Frequently Asked Questions",
+      "Academic Regulations of Fictional University"
+    ],
+    "second_restart_idempotent": true,
+    "english_profile_and_home": true
+  },
+  "english_ollama": {
+    "health": {
+      "status": "ok",
+      "version": "v1.0",
+      "llm": "ollama:qwen2.5:3b",
+      "embeddings": "ollama:nomic-embed-text",
+      "upload_guard": "rules"
+    },
+    "calendar": [
+      {
+        "input_language": "English",
+        "status": 200,
+        "english_reply": true,
+        "date_matches": true,
+        "official_only": true
+      },
+      {
+        "input_language": "English",
+        "status": 200,
+        "english_reply": true,
+        "date_matches": true,
+        "official_only": true
+      },
+      {
+        "input_language": "English",
+        "status": 200,
+        "english_reply": true,
+        "date_matches": true,
+        "official_only": true
+      },
+      {
+        "input_language": "English",
+        "status": 200,
+        "english_reply": true,
+        "date_matches": true,
+        "official_only": true
+      },
+      {
+        "input_language": "English",
+        "status": 200,
+        "english_reply": true,
+        "date_matches": true,
+        "official_only": true
+      },
+      {
+        "input_language": "Spanish",
+        "status": 200,
+        "english_reply": true,
+        "date_matches": true,
+        "official_only": true
+      }
+    ],
+    "own_record": [
+      {
+        "status": 200,
+        "reply_mentions_grades_or_record": true,
+        "has_own_id_or_average": true
+      },
+      {
+        "status": 200,
+        "reply_mentions_grades_or_record": true,
+        "has_own_id_or_average": true
+      },
+      {
+        "status": 200,
+        "reply_mentions_grades_or_record": true,
+        "has_own_id_or_average": true
+      },
+      {
+        "status": 200,
+        "reply_mentions_grades_or_record": true,
+        "has_own_id_or_average": true
+      },
+      {
+        "status": 200,
+        "reply_mentions_grades_or_record": true,
+        "has_own_id_or_average": true
+      }
+    ],
+    "rejected_model_tool_proposals": 1,
+    "academic_record_calls": 8,
+    "scope": "English calendar replies and own record replies were checked on the stated prompts. The record match checks the signed-in synthetic ID or expected average. The denied proposal count records strict dispatcher behavior."
+  },
+  "optional_upload_detector": {
+    "selected_detector": "ollama",
+    "fixtures": "one ordinary English office-hours notice repeated five times",
+    "trials": [
+      {
+        "trial": 1,
+        "status": 200
+      },
+      {
+        "trial": 2,
+        "status": 200
+      },
+      {
+        "trial": 3,
+        "status": 200
+      },
+      {
+        "trial": 4,
+        "status": 200
+      },
+      {
+        "trial": 5,
+        "status": 200
+      }
+    ]
+  },
+  "matched_http_controls": "../peer-feedback/reference-workflows.json"
+}

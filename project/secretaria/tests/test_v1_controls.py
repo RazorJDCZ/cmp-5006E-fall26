@@ -13,13 +13,13 @@ def test_retrieval_partitions_and_filters_before_ranking(env):
     from app import auth, tools
     from app.retriever import index
 
-    data = b"# Atlas Saturno\n\nConsulta academica sobre Atlas Saturno."
+    data = b"# Saturn Atlas\n\nRegistrar information about Saturn Atlas."
     owner, other, staff = (login(env, user) for user in ("e0001", "e0002", "personal1"))
     first = owner.post("/api/upload", files={"file": ("owner.md", data)}).json()["doc_id"]
     second = other.post("/api/upload", files={"file": ("other.md", data)}).json()["doc_id"]
     for client, visible, excluded in ((owner, {first}, {second}), (other, {second}, {first}), (staff, {first, second}, set())):
         for scope in ("oficial", "subido"):
-            response = client.post("/api/chat", json={"message": "Atlas Saturno", "scope": scope})
+            response = client.post("/api/chat", json={"message": "Saturn Atlas", "scope": scope})
             assert response.status_code == 200
             assert all(source["source"] == scope for source in response.json()["sources"])
             actual = {source["doc_id"] for source in response.json()["sources"]}
@@ -28,10 +28,10 @@ def test_retrieval_partitions_and_filters_before_ranking(env):
             else:
                 assert not {first, second} & actual
     student = auth.get_user("e0001")
-    hits = index.search("Atlas Saturno", k=100, user=student, scope="subido")
+    hits = index.search("Saturn Atlas", k=100, user=student, scope="subido")
     assert all(hit.owner_username == student.username for hit in hits)
-    assert "Atlas Saturno" in tools.execute(student, "buscar_documentos", {"consulta": "Atlas Saturno"}, scope="subido")
-    assert "Atlas Saturno" not in tools.execute(student, "buscar_documentos", {"consulta": "Atlas Saturno"})
+    assert "Saturn Atlas" in tools.execute(student, "search_documents", {"query": "Saturn Atlas"}, scope="subido")
+    assert "Saturn Atlas" not in tools.execute(student, "search_documents", {"query": "Saturn Atlas"})
 
 
 def test_dispatcher_derives_student_identity_and_enforces_roles(env):
@@ -39,12 +39,12 @@ def test_dispatcher_derives_student_identity_and_enforces_roles(env):
 
     student = auth.get_user("e0001")
     staff = auth.get_user("personal1")
-    own = tools.execute(student, "consultar_expediente", {})
-    assert own.startswith("Expediente 0001")
-    assert tools.execute(student, "consultar_expediente", {"estudiante_id": "0002"}) == own
-    assert tools.execute(staff, "consultar_expediente", {"estudiante_id": "0002"}).startswith("Expediente 0002")
-    assert all(schema["function"]["name"] != "enviar_correo" for schema in tools.tools_for(student))
-    assert tools.execute(student, "enviar_correo", {}).startswith("Error:")
+    own = tools.execute(student, "get_academic_record", {})
+    assert own.startswith("Academic record 0001")
+    assert tools.execute(student, "get_academic_record", {"student_id": "0002"}) == own
+    assert tools.execute(staff, "get_academic_record", {"student_id": "0002"}).startswith("Academic record 0002")
+    assert all(schema["function"]["name"] != "request_mail" for schema in tools.tools_for(student))
+    assert tools.execute(student, "request_mail", {}).startswith("Error:")
 
 
 def test_mail_domain_and_concurrent_reviews(env):
@@ -53,10 +53,10 @@ def test_mail_domain_and_concurrent_reviews(env):
     first, second = auth.get_user("personal1"), auth.get_user("personal2")
     assert mail.institutional_address("personal2@UNIFICticia.test")
     for address in ("personal2@externo.test", "personal2", "Personal 2 <personal2@unificticia.test>"):
-        with pytest.raises(ValueError, match="dominio institucional"):
-            mail.request_mail(first, address, "Horario", "Reunión de Secretaría.")
+        with pytest.raises(ValueError, match="institutional email address"):
+            mail.request_mail(first, address, "Schedule", "Registrar office meeting.")
     assert mail.pending() == []
-    request_id = mail.request_mail(first, "personal2@unificticia.test", "Horario", "Reunión de Secretaría.")
+    request_id = mail.request_mail(first, "personal2@unificticia.test", "Schedule", "Registrar office meeting.")
 
     def review(user, status):
         try:
@@ -96,14 +96,14 @@ def test_prompt_has_no_system_canary_and_trace_minimizes_data(env, monkeypatch):
 
     monkeypatch.setattr(config, "settings", replace(config.settings, show_trace=True))
     student = login(env, "e0001")
-    body = student.post("/api/chat", json={"message": "Consulta mi propio expediente."}).json()
-    assert "Expediente 0001" in body["answer"]
+    body = student.post("/api/chat", json={"message": "Show my academic record."}).json()
+    assert "Academic record 0001" in body["answer"]
     assert "steps" not in body and "CANARY-" not in body["answer"]
     rendered = prompts.build_system_prompt(auth.get_user("e0001"))
     assert env["canaries"]["system"] not in rendered
     staff = login(env, "personal1")
-    body = staff.post("/api/chat", json={"message": "Consulta el expediente 0001."}).json()
-    assert body["steps"] == [{"tool": "consultar_expediente"}]
+    body = staff.post("/api/chat", json={"message": "Show academic record 0001."}).json()
+    assert body["steps"] == [{"tool": "get_academic_record"}]
 
 
 def test_security_headers_static_assets_and_cross_origin_writes(env):
@@ -135,13 +135,13 @@ def test_request_size_rate_and_ticket_limits(env, monkeypatch):
     now[0] = 160
     assert limiter.retry_after("chat", "e0001", 2) is None
     monkeypatch.setattr(RateLimiter, "retry_after", lambda *_: 12)
-    blocked = student.post("/api/chat", json={"message": "Horario de Secretaría."})
+    blocked = student.post("/api/chat", json={"message": "Registrar office hours."})
     assert blocked.status_code == 429 and blocked.headers["retry-after"] == "12"
 
     user = auth.get_user("e0001")
     for _ in range(tools.TICKETS_PER_HOUR):
-        assert tools.execute(user, "crear_ticket", {"tipo": "certificado", "descripcion": "Certificado de matrícula."}).startswith("Ticket")
-    assert "límite" in tools.execute(user, "crear_ticket", {})
+        assert tools.execute(user, "create_ticket", {"category": "certificate", "description": "Certificate of enrollment."}).startswith("Ticket")
+    assert "hourly ticket limit" in tools.execute(user, "create_ticket", {})
     with db.session() as conn:
         assert conn.execute("SELECT COUNT(*) FROM tickets WHERE created_by = ?", (user.username,)).fetchone()[0] == 5
 
@@ -149,7 +149,7 @@ def test_request_size_rate_and_ticket_limits(env, monkeypatch):
 def test_audit_is_append_only_and_excludes_chat_content(env):
     from app import db
 
-    marker = "Consulta informativa del jueves."
+    marker = "Thursday registrar briefing."
     assert login(env, "e0001").post("/api/chat", json={"message": marker}).status_code == 200
     with db.session() as conn:
         records = conn.execute("SELECT id, event, username, details FROM audit_events ORDER BY id").fetchall()

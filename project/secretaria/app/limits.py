@@ -63,15 +63,15 @@ class RequestLimits:
         headers = Headers(scope=scope)
         origin = headers.get("origin")
         if origin is not None and origin != f"{scope['scheme']}://{headers.get('host')}":
-            await JSONResponse({"detail": "Origen no permitido."}, 403)(scope, receive, send_protected)
+            await JSONResponse({"detail": "This request origin is not allowed."}, 403)(scope, receive, send_protected)
             return
         limit = MAX_UPLOAD_BYTES + 65_536 if scope["path"] == "/api/upload" else MAX_JSON_BYTES
         try:
             declared = int(headers.get("content-length", "0"))
         except ValueError:
-            await JSONResponse({"detail": "Tamaño de petición inválido."}, 400)(scope, receive, send_protected)
+            await JSONResponse({"detail": "Invalid request size."}, 400)(scope, receive, send_protected)
             return
-        too_large = JSONResponse({"detail": "La petición supera el tamaño máximo."}, 413)
+        too_large = JSONResponse({"detail": "The request exceeds the size limit."}, 413)
         if declared > limit:
             await too_large(scope, receive, send_protected)
             return

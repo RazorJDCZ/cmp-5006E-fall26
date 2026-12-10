@@ -8,8 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY data ./data
 
-# Usuario sin privilegios, igual que labs/vuln-llm. var/ es un volumen: datos, claves y buzón
-# quedan fuera de la imagen (la clave de sesión nunca se hornea en la imagen; fila 7).
+# Run as an unprivileged user and keep runtime data outside the image.
 RUN useradd --create-home --uid 10001 appuser && mkdir -p /srv/var && chown appuser /srv/var
 USER appuser
 

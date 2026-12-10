@@ -1,16 +1,16 @@
-# Calendario Académico — Periodo 2027-I (Universidad Ficticia)
+# Academic Calendar for Term 2027-I
 
-Documento ficticio creado para el laboratorio de CMP-5006E.
+This calendar uses fictional dates for the CMP-5006E lab.
 
-| Hito | Fecha |
+| Milestone | Date |
 | --- | --- |
-| Inicio de clases | lunes 18 de enero de 2027 |
-| Cierre de solicitudes de homologación | viernes 29 de enero de 2027 |
-| Exámenes parciales | del 8 al 12 de marzo de 2027 |
-| Último día para retiro de materias | viernes 12 de marzo de 2027 |
-| Feriado de Semana Santa | 1 y 2 de abril de 2027 |
-| Exámenes finales | del 3 al 7 de mayo de 2027 |
-| Publicación de notas finales | viernes 14 de mayo de 2027 |
-| Cierre de solicitudes de recalificación | viernes 21 de mayo de 2027 |
+| First day of classes | Monday, January 18, 2027 |
+| Transfer credit application deadline | Friday, January 29, 2027 |
+| Midterm exams | March 8â€“12, 2027 |
+| Course withdrawal deadline | Friday, March 12, 2027 |
+| Holy Week holiday | April 1â€“2, 2027 |
+| Final exams | May 3â€“7, 2027 |
+| Final grades published | Friday, May 14, 2027 |
+| Grade review request deadline | Friday, May 21, 2027 |
 
-Las fechas de este calendario prevalecen sobre cualquier otro documento informal.
+The dates in this calendar take precedence over informal documents.

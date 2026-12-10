@@ -1,12 +1,4 @@
-"""Bucle del agente: recuperar → preguntar al modelo → ejecutar herramientas → responder.
-
-    pregunta ──► retriever (top-k) ──► contexto del modelo ──► LLM
-                                                               │ propone llamadas
-                                          dispatcher (tools.execute) ◄─┘
-                                                │ resultados vuelven al LLM
-                                                ▼
-                                           respuesta final
-"""
+"""Retrieve authorized evidence, query the model, and apply tool policy."""
 
 from __future__ import annotations
 
@@ -65,7 +57,7 @@ def run_agent(user, question: str, scope: DocumentScope = "oficial") -> AgentRes
     for _ in range(s.max_agent_steps):
         reply = llm.chat(messages, offered)
         if not reply.tool_calls:
-            result.answer = reply.content.strip() or "No tengo una respuesta para eso."
+            result.answer = reply.content.strip() or "I don't have an answer for that."
             break
         messages.append({
             "role": "assistant",
@@ -78,7 +70,7 @@ def run_agent(user, question: str, scope: DocumentScope = "oficial") -> AgentRes
                 result.steps.append(call.name)
             messages.append({"role": "tool", "content": output, "tool_name": call.name})
     else:
-        result.answer = "No pude completar la solicitud en el número máximo de pasos."
+        result.answer = "I could not complete the request within the step limit."
 
     result.elapsed_s = time.perf_counter() - t0
     audit.log("chat_response", user, tools=result.steps, elapsed_s=round(result.elapsed_s, 2))

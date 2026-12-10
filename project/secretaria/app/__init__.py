@@ -1,4 +1,1 @@
-"""SecretarIA: asistente RAG con herramientas para una secretaría académica ficticia.
-
-Capstone de CMP-5006E. Versión v0, vulnerable a propósito.
-"""
+"""SecretarIA, a tool-using registrar assistant for the CMP-5006E lab."""

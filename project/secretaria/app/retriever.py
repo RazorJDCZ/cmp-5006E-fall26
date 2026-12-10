@@ -39,8 +39,7 @@ class Index:
         return self._embedder
 
     def ensure_consistent(self) -> None:
-        """Si el índice se construyó con otro modelo de embeddings, se recalcula todo.
-        Mezclar vectores de dos modelos daría similitudes sin sentido."""
+        """Rebuild the index when the embedding model changes."""
         current = self.embedder.name
         if db.get_meta("embedder") != current:
             self.reembed_all()
@@ -94,6 +93,16 @@ class Index:
         with db.session() as conn:
             conn.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
             conn.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+
+    def replace_document_text(self, connection: sqlite3.Connection, doc_id: int, filename: str, text: str) -> None:
+        chunks = ingest.chunk_text(text)
+        vectors = self.embedder.embed(chunks)
+        connection.execute("UPDATE documents SET title = ? WHERE id = ?", (ingest.title_from(filename, text), doc_id))
+        connection.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
+        connection.executemany(
+            "INSERT INTO chunks (doc_id, position, text, embedding) VALUES (?, ?, ?, ?)",
+            ((doc_id, pos, chunk, to_blob(vector)) for pos, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))),
+        )
 
     def search(self, query: str, k: int, user: auth.User, scope: DocumentScope = "oficial") -> list[Hit]:
         # C1/C4: select eligible chunks before loading embeddings or ranking them.

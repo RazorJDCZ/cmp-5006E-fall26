@@ -3,7 +3,7 @@ services:
     build: .
     image: secretaria:v1.0
     ports:
-      - "127.0.0.1:8000:8000"     # solo localhost: nunca expuesto a la red
+      - "127.0.0.1:8000:8000"     # loopback binding
     environment:
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       LLM_BACKEND: ${LLM_BACKEND:-ollama}
@@ -14,7 +14,7 @@ services:
       UPLOAD_GUARD: ${UPLOAD_GUARD:-rules}
       SESSION_SECURE: ${SESSION_SECURE:-0}
     extra_hosts:
-      - "host.docker.internal:host-gateway"   # para llegar a Ollama del host en Linux
+      - "host.docker.internal:host-gateway"   # reach host Ollama on Linux
     volumes:
       - "${SECRETARIA_DATA:-secretaria-data}:/srv/var"
 

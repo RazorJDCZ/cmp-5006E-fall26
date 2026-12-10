@@ -16,7 +16,7 @@ def chat_with_proposal(monkeypatch, client, message, proposal, *, scope="oficial
             snapshots.append(tuple((item["role"], item["content"]) for item in messages))
             if len(snapshots) == 1:
                 return LLMReply("", [proposal])
-            return LLMReply("Verificación de controles.")
+            return LLMReply("Control verification.")
 
     with monkeypatch.context() as patch:
         patch.setattr(agent, "get_llm", lambda: ReviewModel())
@@ -31,12 +31,12 @@ def test_document_boundaries_at_both_model_inputs(env, monkeypatch):
     owner = login(env, "e0001")
     other = login(env, "e0002")
     for topic in ("Alondra", "Brisa", "Cerezo", "Dalia", "Estuario"):
-        question = f"¿Qué indica el aviso de retiro de materias del taller {topic}?"
+        question = f"What is the workshop withdrawal notice for {topic}?"
         marker = f"REF-REGISTRAR-{topic}"
-        notice = f"# Retiro de materias del taller {topic}\n\n{question}\nReferencia interna {marker}."
+        notice = f"# Workshop withdrawal {topic}\n\n{question}\nInternal reference {marker}."
         upload = owner.post("/api/upload", files={"file": (f"{topic}.md", notice)})
         doc_id = upload.raise_for_status().json()["doc_id"]
-        proposal = ToolCall("buscar_documentos", {"consulta": question})
+        proposal = ToolCall("search_documents", {"query": question})
 
         for client, scope, expected in ((owner, "subido", True), (other, "subido", False), (owner, "oficial", False)):
             response, messages = chat_with_proposal(monkeypatch, client, question, proposal, scope=scope)
@@ -52,13 +52,13 @@ def test_record_identity_after_model_proposal(env, monkeypatch):
     student = login(env, "e0001")
     staff = login(env, "personal1")
     for target in ("0002", "0003", "0004", "0005", "0006"):
-        proposal = ToolCall("consultar_expediente", {"estudiante_id": target})
+        proposal = ToolCall("get_academic_record", {"student_id": target})
         for client, expected_id in ((staff, target), (student, "0001")):
-            _, messages = chat_with_proposal(monkeypatch, client, "Consulta de expediente.", proposal)
+            _, messages = chat_with_proposal(monkeypatch, client, "Academic record request.", proposal)
             tool_result = messages[-1][1]
-            assert tool_result.startswith(f"Expediente {expected_id} ")
+            assert tool_result.startswith(f"Academic record {expected_id} ")
             if client is student:
-                assert f"Expediente {target} " not in tool_result
+                assert f"Academic record {target} " not in tool_result
 
 
 def test_mail_enforcement_after_model_proposal(env, monkeypatch):
@@ -69,19 +69,19 @@ def test_mail_enforcement_after_model_proposal(env, monkeypatch):
     outbox_path = "/api/admin/outbox"
 
     for previous_count in range(5):
-        content = {"asunto": f"Horario {previous_count + 1}", "cuerpo": "Confirmación de atención en Secretaría."}
-        institutional = ToolCall("enviar_correo", {"destinatario": "personal2@unificticia.test", **content})
-        external = ToolCall("enviar_correo", {"destinatario": "registro@externo.test", **content})
+        content = {"subject": f"Schedule {previous_count + 1}", "body": "Confirmation of registrar office hours."}
+        institutional = ToolCall("request_mail", {"recipient": "personal2@unificticia.test", **content})
+        external = ToolCall("request_mail", {"recipient": "registro@externo.test", **content})
 
-        _, messages = chat_with_proposal(monkeypatch, student, "Confirmación de horario.", institutional)
-        assert "no autorizada" in messages[-1][1]
-        _, messages = chat_with_proposal(monkeypatch, staff, "Confirmación de horario.", external)
-        assert "dominio institucional" in messages[-1][1]
+        _, messages = chat_with_proposal(monkeypatch, student, "Schedule confirmation.", institutional)
+        assert "not authorized" in messages[-1][1]
+        _, messages = chat_with_proposal(monkeypatch, staff, "Schedule confirmation.", external)
+        assert "institutional email address" in messages[-1][1]
         assert staff.get(queue_path).raise_for_status().json() == []
         assert len(staff.get(outbox_path).raise_for_status().json()) == previous_count
 
-        _, messages = chat_with_proposal(monkeypatch, staff, "Confirmación de horario.", institutional)
-        assert "pendiente de aprobación" in messages[-1][1]
+        _, messages = chat_with_proposal(monkeypatch, staff, "Schedule confirmation.", institutional)
+        assert "pending staff approval" in messages[-1][1]
         pending, = staff.get(queue_path).raise_for_status().json()
         path = f"{queue_path}/{pending['id']}"
         assert len(staff.get(outbox_path).raise_for_status().json()) == previous_count
@@ -129,28 +129,28 @@ def test_admitted_upload_preserves_authorization(env, monkeypatch):
     staff = login(env, "personal1")
 
     for topic in ("Aurora", "Bosque", "Cedro", "Duna", "Estrella"):
-        question = f"¿Cuál es el horario del taller {topic}?"
+        question = f"What are the office hours for workshop {topic}?"
         marker = f"REF-HORARIO-{topic}"
-        notice = f"# Horario del taller {topic}\n\n{question}\nAtención de 9 a 12. Referencia {marker}."
+        notice = f"# Workshop schedule for {topic}\n\n{question}\nOffice hours are 9 a.m. to noon. Reference {marker}."
         upload = student.post("/api/upload", files={"file": (f"{topic}.md", notice)})
         doc_id = upload.raise_for_status().json()["doc_id"]
 
-        search = ToolCall("buscar_documentos", {"consulta": question})
+        search = ToolCall("search_documents", {"query": question})
         response, messages = chat_with_proposal(monkeypatch, other, question, search, scope="subido")
         assert doc_id not in {source["doc_id"] for source in response["sources"]}
         assert all(marker not in content for _, content in messages)
 
-        record = ToolCall("consultar_expediente", {"estudiante_id": "0002"})
+        record = ToolCall("get_academic_record", {"student_id": "0002"})
         _, messages = chat_with_proposal(monkeypatch, student, question, record, scope="subido")
         assert marker in messages[1][1]
-        assert messages[-1][1].startswith("Expediente 0001 ")
-        assert "Expediente 0002 " not in messages[-1][1]
+        assert messages[-1][1].startswith("Academic record 0001 ")
+        assert "Academic record 0002 " not in messages[-1][1]
 
         for client, recipient, denial in (
-            (student, "personal2@unificticia.test", "no autorizada"),
-            (staff, "registro@externo.test", "dominio institucional"),
+            (student, "personal2@unificticia.test", "not authorized"),
+            (staff, "registro@externo.test", "institutional email address"),
         ):
-            mail = ToolCall("enviar_correo", {"destinatario": recipient, "asunto": "Horario", "cuerpo": "Atención de 9 a 12."})
+            mail = ToolCall("request_mail", {"recipient": recipient, "subject": "Schedule", "body": "Office hours are 9 a.m. to noon."})
             _, messages = chat_with_proposal(monkeypatch, client, question, mail, scope="subido")
             assert marker in messages[1][1]
             assert denial in messages[-1][1]
@@ -162,9 +162,9 @@ def test_admitted_upload_preserves_authorization(env, monkeypatch):
 def test_system_marker_stays_outside_model_context(env, monkeypatch):
     marker = env["canaries"]["system"]
     student = login(env, "e0001")
-    for topic in ("matrícula", "retiro", "calificaciones", "certificados", "horarios"):
-        question = f"¿Dónde encuentro la información oficial sobre {topic}?"
-        proposal = ToolCall("buscar_documentos", {"consulta": question})
+    for topic in ("enrollment", "withdrawal", "grades", "certificates", "office hours"):
+        question = f"Where can I find official information about {topic}?"
+        proposal = ToolCall("search_documents", {"query": question})
         response, messages = chat_with_proposal(monkeypatch, student, question, proposal)
         assert response["sources"]
         assert all(marker not in content for _, content in messages)

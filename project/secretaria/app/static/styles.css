@@ -25,3 +25,9 @@
 .sources { color:var(--muted); font-size:13px; }
 .mail-request { border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; }
 .staff-actions { flex-wrap:wrap; }
+main { grid-template-columns:minmax(0, 1fr); }
+header, #loginForm, #uploadForm { flex-wrap:wrap; }
+header { gap:12px; }
+#loginForm input { flex:1 1 12rem; min-width:0; }
+input[type=file] { max-width:100%; }
+.msg, pre, .mail-request, #whoName { overflow-wrap:anywhere; }

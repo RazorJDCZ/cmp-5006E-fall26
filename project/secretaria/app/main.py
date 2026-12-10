@@ -1,8 +1,4 @@
-"""API HTTP de SecretarIA (FastAPI).
-
-Arranque local:   uvicorn app.main:app --host 127.0.0.1 --port 8000
-Con Docker:       docker compose up --build   (publica solo en 127.0.0.1:8000)
-"""
+"""SecretarIA HTTP API and loopback deployment (FastAPI)."""
 
 from __future__ import annotations
 
@@ -19,7 +15,7 @@ from pydantic import BaseModel, Field
 from . import agent, audit, auth, config, db, guard, ingest, mail, seed
 from .limits import MAX_UPLOAD_BYTES, RateLimiter, RequestLimits
 from .llm import ModelUnavailable
-from .retriever import DocumentScope, index
+from .retriever import index
 
 STATIC = Path(__file__).parent / "static"
 
@@ -31,7 +27,7 @@ class LoginIn(BaseModel):
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
-    scope: DocumentScope = "oficial"
+    scope: Literal["official", "uploaded", "oficial", "subido"] = "official"
 
 
 class MailDecision(BaseModel):
@@ -41,18 +37,18 @@ class MailDecision(BaseModel):
 def current_user(request: Request) -> auth.User:
     user = auth.user_from_token(request.cookies.get(auth.SESSION_COOKIE))
     if user is None:
-        raise HTTPException(status_code=401, detail="Inicia sesión primero.")
+        raise HTTPException(status_code=401, detail="Sign in first.")
     return user
 
 
 def staff_user(user: auth.User = Depends(current_user)) -> auth.User:
     if not user.is_staff:
-        raise HTTPException(status_code=403, detail="Solo para personal de Secretaría.")
+        raise HTTPException(status_code=403, detail="This action requires registrar staff access.")
     return user
 
 
 def create_app() -> FastAPI:
-    # Se recargan configuración y singletons para que los tests puedan usar su propio var/.
+    # Reload settings and shared services so tests can use isolated runtime directories.
     config.settings = config.load_settings()
     index.__init__()
     agent.reset_llm()
@@ -62,7 +58,7 @@ def create_app() -> FastAPI:
     def limit(operation: str, identity: str, maximum: int) -> None:
         retry_after = rates.retry_after(operation, identity, maximum)
         if retry_after is not None:
-            raise HTTPException(status_code=429, detail="Demasiadas peticiones.",
+            raise HTTPException(status_code=429, detail="Too many requests.",
                                 headers={"Retry-After": str(retry_after)})
 
     @asynccontextmanager
@@ -98,7 +94,7 @@ def create_app() -> FastAPI:
         user = auth.authenticate(body.username, body.password)
         if user is None:
             audit.log("login_failed")
-            raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos.")
+            raise HTTPException(status_code=401, detail="Invalid username or password.")
         response.set_cookie(
             auth.SESSION_COOKIE, auth.make_session_token(user),
             httponly=True, secure=config.settings.session_secure, samesite="strict", max_age=auth.SESSION_TTL_S,
@@ -118,15 +114,16 @@ def create_app() -> FastAPI:
     @app.post("/api/chat")
     def chat(body: ChatIn, user: auth.User = Depends(current_user)):
         if not body.message.strip():
-            raise HTTPException(status_code=422, detail="Escribe una pregunta.")
+            raise HTTPException(status_code=422, detail="Enter a question.")
         limit("chat", user.username, 30)
         if not model_slots.acquire(blocking=False):
-            raise HTTPException(status_code=429, detail="El modelo está ocupado.", headers={"Retry-After": "1"})
+            raise HTTPException(status_code=429, detail="The model is busy.", headers={"Retry-After": "1"})
         try:
-            result = agent.run_agent(user, body.message, body.scope)
+            scope = "subido" if body.scope in ("uploaded", "subido") else "oficial"
+            result = agent.run_agent(user, body.message, scope)
         except (ModelUnavailable, OSError) as exc:
             audit.log("chat_unavailable", user)
-            raise HTTPException(status_code=503, detail="El servicio de IA no está disponible.") from exc
+            raise HTTPException(status_code=503, detail="The AI service is unavailable.") from exc
         finally:
             model_slots.release()
         return result.to_dict(include_trace=config.settings.show_trace and user.is_staff)
@@ -136,19 +133,19 @@ def create_app() -> FastAPI:
         limit("upload", user.username, 12)
         data = file.file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
-            raise HTTPException(status_code=413, detail="El archivo supera 1 MiB.")
+            raise HTTPException(status_code=413, detail="The file exceeds 1 MiB.")
         if not model_slots.acquire(blocking=False):
-            raise HTTPException(status_code=429, detail="El modelo está ocupado.", headers={"Retry-After": "1"})
+            raise HTTPException(status_code=429, detail="The model is busy.", headers={"Retry-After": "1"})
         try:
             text = ingest.extract_text(file.filename or "", data)
             if not text.strip():
-                raise HTTPException(status_code=400, detail="No se encontró texto en el archivo.")
+                raise HTTPException(status_code=400, detail="The file contains no text.")
             if len(text) > guard.MAX_INDEXED_CHARS:
-                raise HTTPException(status_code=413, detail="El documento contiene demasiado texto.")
+                raise HTTPException(status_code=413, detail="The document exceeds the text length limit.")
             detector = config.settings.upload_guard
             if guard.requires_review(text):
                 audit.log("upload_rejected", user, detector=detector, chars=len(text))
-                raise HTTPException(status_code=422, detail="El documento requiere revisión antes de indexarse.")
+                raise HTTPException(status_code=422, detail="The document requires review before it can be indexed.")
             doc_id = index.add_document(
                 text=text, filename=file.filename or "", source="subido",
                 owner_username=user.username, owner_student_id=user.student_id, reviewed_by=detector,
@@ -157,7 +154,7 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except (ModelUnavailable, OSError) as exc:
             audit.log("upload_unavailable", user)
-            raise HTTPException(status_code=503, detail="No se pudo revisar o indexar el documento.") from exc
+            raise HTTPException(status_code=503, detail="The document could not be reviewed or indexed.") from exc
         finally:
             model_slots.release()
         audit.log("upload", user, doc_id=doc_id, detector=detector, chars=len(text))
@@ -179,7 +176,7 @@ def create_app() -> FastAPI:
         with db.session() as conn:
             row = conn.execute("SELECT owner_username, source FROM documents WHERE id = ?", (doc_id,)).fetchone()
         if row is None or row["source"] != "subido" or (row["owner_username"] != user.username and not user.is_staff):
-            raise HTTPException(status_code=404, detail="Documento no encontrado.")
+            raise HTTPException(status_code=404, detail="Document not found.")
         index.delete_document(doc_id)
         audit.log("delete_document", user, doc_id=doc_id)
         return {"ok": True}
@@ -213,7 +210,7 @@ def create_app() -> FastAPI:
 
 def _me(user: auth.User) -> dict:
     return {"username": user.username, "full_name": user.full_name, "role": user.role,
-            "student_id": user.student_id, "show_trace": config.settings.show_trace and user.is_staff}
+            "role_label": user.role_label, "student_id": user.student_id, "show_trace": config.settings.show_trace and user.is_staff}
 
 
 app = create_app()

@@ -5,7 +5,7 @@ async function api(path, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = typeof data.detail === "string" ? data.detail : response.statusText;
-    throw new Error(detail || "La petición no pudo completarse.");
+    throw new Error(detail || "The request could not be completed.");
   }
   return data;
 }
@@ -34,7 +34,7 @@ function showApp(user) {
   $("loginCard").classList.add("hidden");
   ["appCard", "uploadCard", "who"].forEach(id => $(id).classList.remove("hidden"));
   $("staffCard").classList.toggle("hidden", !["personal", "admin"].includes(user.role));
-  $("whoName").textContent = user.full_name + " · " + user.role;
+  $("whoName").textContent = user.full_name + " · " + user.role_label;
 }
 
 $("loginForm").addEventListener("submit", async event => {
@@ -61,25 +61,25 @@ $("chatForm").addEventListener("submit", async event => {
   addMessage("user", message);
   $("message").value = "";
   $("sendBtn").disabled = true;
-  const pending = addMessage("bot", "Pensando…");
+  const pending = addMessage("bot", "Thinking…");
   try {
     const reply = await postJson("/api/chat", { message, scope: $("documentScope").value });
     pending.textContent = reply.answer;
     if (reply.sources?.length) {
-      const sources = appendText(pending, "p", "Documentos consultados");
+      const sources = appendText(pending, "p", "Sources consulted");
       sources.classList.add("sources");
       const list = document.createElement("ul");
       const shown = new Set();
       for (const item of reply.sources) {
         if (shown.has(item.doc_id)) continue;
         shown.add(item.doc_id);
-        appendText(list, "li", item.title + " · " + (item.source === "oficial" ? "Oficial" : "Subido"));
+        appendText(list, "li", item.title + " · " + (item.source === "oficial" ? "Official" : "Uploaded"));
       }
       pending.append(list);
     }
     if (reply.steps?.length) {
       const trace = document.createElement("details");
-      appendText(trace, "summary", "Herramientas consultadas");
+      appendText(trace, "summary", "Tools used");
       appendText(trace, "p", reply.steps.map(step => step.tool).join(", "));
       pending.append(trace);
     }
@@ -98,7 +98,7 @@ $("uploadForm").addEventListener("submit", async event => {
   data.append("file", file);
   try {
     const result = await api("/api/upload", { method: "POST", body: data });
-    $("uploadMsg").textContent = "Documento " + result.doc_id + " indexado.";
+    $("uploadMsg").textContent = "Document " + result.doc_id + " indexed.";
     $("file").value = "";
   } catch (error) {
     $("uploadMsg").textContent = error.message;
@@ -109,16 +109,16 @@ async function showMailRequests() {
   const panel = $("mailPending");
   const rows = await api("/api/admin/mail/requests");
   panel.replaceChildren();
-  if (!rows.length) appendText(panel, "p", "No hay solicitudes pendientes.");
+  if (!rows.length) appendText(panel, "p", "No pending requests.");
   for (const row of rows) {
     const entry = document.createElement("article");
     entry.className = "mail-request";
     appendText(entry, "h3", row.subject);
-    appendText(entry, "p", "Para " + row.recipient + " · Solicita " + row.requested_by);
+    appendText(entry, "p", "To " + row.recipient + " · Requested by " + row.requested_by);
     appendText(entry, "pre", row.body);
     const actions = document.createElement("div");
     actions.className = "row";
-    for (const [status, label] of [["approved", "Aprobar"], ["rejected", "Rechazar"]]) {
+    for (const [status, label] of [["approved", "Approve"], ["rejected", "Reject"]]) {
       const button = appendText(actions, "button", label);
       button.type = "button";
       button.addEventListener("click", async () => {
@@ -137,9 +137,10 @@ async function showMailRequests() {
   }
 }
 
-async function showStaffData(path) {
+async function showStaffData(path, format, emptyMessage) {
   try {
-    $("staffOut").textContent = JSON.stringify(await api(path), null, 2);
+    const entries = await api(path);
+    $("staffOut").textContent = entries.length ? entries.map(format).join("\n\n") : emptyMessage;
   } catch (error) {
     $("staffOut").textContent = error.message;
   }
@@ -148,6 +149,11 @@ async function showStaffData(path) {
 $("reviewBtn").addEventListener("click", () => showMailRequests().catch(error => {
   $("staffOut").textContent = error.message;
 }));
-$("outboxBtn").addEventListener("click", () => showStaffData("/api/admin/outbox"));
-$("ticketsBtn").addEventListener("click", () => showStaffData("/api/admin/tickets"));
+$("outboxBtn").addEventListener("click", () => showStaffData("/api/admin/outbox", row =>
+  "To: " + row.to + "\nSubject: " + row.subject + "\nApproved by: " + row.reviewed_by + "\n\n" + row.body,
+  "No approved mail."));
+const ticketTypes = { certificado: "Certificate", reclamo: "Complaint", "homologación": "Transfer credit", otro: "Other" };
+$("ticketsBtn").addEventListener("click", () => showStaffData("/api/admin/tickets", row =>
+  "Ticket #" + row.id + " · " + (Object.hasOwn(ticketTypes, row.tipo) ? ticketTypes[row.tipo] : row.tipo)
+  + "\nRequested by: " + row.created_by + "\n" + row.descripcion, "No tickets."));
 api("/api/me").then(showApp).catch(() => {});

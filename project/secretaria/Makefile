@@ -11,9 +11,9 @@ test:
 	$(PY) -m pytest -q
 
 check-ollama:
-	@curl -sf $(OLLAMA_URL)/api/tags >/dev/null && echo "Ollama responde en $(OLLAMA_URL)" || (echo "Ollama NO responde en $(OLLAMA_URL)"; exit 1)
-	@curl -s $(OLLAMA_URL)/api/tags | grep -q qwen2.5 && echo "  qwen2.5: OK" || echo "  falta qwen2.5:3b (make pull-models)"
-	@curl -s $(OLLAMA_URL)/api/tags | grep -q nomic-embed-text && echo "  nomic-embed-text: OK" || echo "  falta nomic-embed-text (make pull-models)"
+	@curl -sf $(OLLAMA_URL)/api/tags >/dev/null && echo "Ollama is responding at $(OLLAMA_URL)" || (echo "Ollama is unavailable at $(OLLAMA_URL)"; exit 1)
+	@curl -s $(OLLAMA_URL)/api/tags | grep -q qwen2.5 && echo "  qwen2.5: OK" || echo "  missing qwen2.5:3b (make pull-models)"
+	@curl -s $(OLLAMA_URL)/api/tags | grep -q nomic-embed-text && echo "  nomic-embed-text: OK" || echo "  missing nomic-embed-text (make pull-models)"
 
 pull-models:
 	ollama pull qwen2.5:3b

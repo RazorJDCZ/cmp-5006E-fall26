@@ -1,13 +1,4 @@
-"""Contraseñas y sesiones.
-
-- Contraseñas: PBKDF2-HMAC-SHA256 con sal aleatoria por usuario.
-- Sesión: cookie con un payload JSON en base64 más una firma HMAC-SHA256.
-  El servidor nunca confía en el rol que mande el cliente: lo lee de la cookie
-  firmada (fila 8 de la tabla STRIDE).
-
-Esta parte NO es vulnerable a propósito: el capstone ataca la capa de IA, y una
-autenticación rota taparía todo lo demás.
-"""
+"""Password hashing and signed sessions. Roles come from the database."""
 
 from __future__ import annotations
 
@@ -38,6 +29,10 @@ class User:
     email: str
 
     @property
+    def role_label(self) -> str:
+        return {"estudiante": "Student", "personal": "Staff", "admin": "Administrator"}[self.role]
+
+    @property
     def is_staff(self) -> bool:
         return self.role in ("personal", "admin")
 
@@ -58,7 +53,7 @@ def authenticate(username: str, password: str) -> User | None:
     with db.session() as conn:
         row = conn.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
     if row is None:
-        # Igual gastamos el tiempo del hash para no revelar qué usuarios existen por timing.
+        # Run the same password hash for an unknown account.
         hash_password(password)
         return None
     if not verify_password(password, row["pw_salt"], row["pw_hash"]):
@@ -73,13 +68,15 @@ def get_user(username: str) -> User | None:
 
 
 def _row_to_user(row) -> User:
-    return User(row["username"], row["role"], row["student_id"], row["full_name"], row["email"])
+    name = row["full_name"].removesuffix(" (Secretaría)")
+    if name == "Administrador del sistema" and row["role"] == "admin":
+        name = "System Administrator"
+    return User(row["username"], row["role"], row["student_id"], name, row["email"])
 
 
 # --------------------------------------------------------------------------- sessions
 def _secret_key() -> bytes:
-    """La clave vive en var/secret.key, fuera del repo y de la imagen Docker
-    (condición de la garantía de la fila 7)."""
+    """Read or initialize the signing key in the runtime directory."""
     path = config.settings.secret_key_path
     with _key_lock:
         if not path.exists():
@@ -89,7 +86,7 @@ def _secret_key() -> bytes:
                 file.write(secrets.token_bytes(32))
         key = path.read_bytes()
         if len(key) != 32:
-            raise RuntimeError("El archivo de clave de sesión debe contener 32 bytes.")
+            raise RuntimeError("The session key file must contain 32 bytes.")
         return key
 
 
@@ -120,5 +117,5 @@ def user_from_token(token: str | None) -> User | None:
         return None
     if data.get("exp", 0) < time.time():
         return None
-    # El rol y el id de estudiante salen de la base, no del cliente.
+    # Resolve the role and student ID from the database.
     return get_user(data.get("u", ""))

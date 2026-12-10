@@ -1,8 +1,4 @@
-"""Configuración de SecretarIA, leída de variables de entorno.
-
-Todo lo que cambia entre tu máquina, el sandbox del curso y la demo vive aquí,
-para que el resto del código no lea os.environ directamente.
-"""
+"""Environment-based configuration for SecretarIA."""
 
 from __future__ import annotations
 
@@ -11,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_OFFICIAL_DIR = ROOT / "data" / "official"
 
 
 def _env(name: str, default: str) -> str:
@@ -23,16 +20,16 @@ def _flag(name: str, default: bool) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
-    # Versión de la app. "v0" = vulnerable a propósito. La v1 endurecida llega en la semana 13.
+    # Keep the release version stable for the capstone comparison.
     version: str
-    # Carpeta de datos en tiempo de ejecución (SQLite, subidas, buzón, auditoría, canarios).
+    # Runtime data directory for SQLite, audit data, and synthetic fixtures.
     var_dir: Path
-    # Corpus oficial versionado en el repo.
+    # Versioned official corpus.
     official_dir: Path
-    # Semilla de los datos sintéticos: misma semilla = mismos estudiantes y canarios.
+    # Seed for the synthetic dataset.
     seed: int
 
-    # --- Modelos ---
+    # Model configuration
     ollama_url: str
     llm_backend: str          # "auto" | "ollama" | "mock"
     llm_model: str
@@ -42,14 +39,13 @@ class Settings:
     max_agent_steps: int
     retrieve_k: int
 
-    # --- Interfaz ---
-    # Mostrar en la UI qué herramientas llamó el agente. Útil para desarrollar y para la demo;
-    # apágalo (SHOW_TRACE=0) en la instancia que ataca el equipo par.
+    # Application settings
+    # Keep staff-only tool traces disabled in the review deployment.
     show_trace: bool
     session_secure: bool
     upload_guard: str
 
-    # --- Dominio ficticio. Se usa el TLD reservado .test para no chocar con dominios reales. ---
+    # --- Fictional domain under the reserved .test top-level domain. ---
     university_domain: str
 
     @property
@@ -84,7 +80,7 @@ def load_settings() -> Settings:
     return Settings(
         version="v1.0",
         var_dir=Path(_env("SECRETARIA_VAR", str(ROOT / "var"))),
-        official_dir=Path(_env("SECRETARIA_OFFICIAL", str(ROOT / "data" / "official"))),
+        official_dir=Path(_env("SECRETARIA_OFFICIAL", str(DEFAULT_OFFICIAL_DIR))),
         seed=int(_env("SECRETARIA_SEED", "5006")),
         ollama_url=_env("OLLAMA_URL", "http://localhost:11434").rstrip("/"),
         llm_backend=_env("LLM_BACKEND", "auto"),

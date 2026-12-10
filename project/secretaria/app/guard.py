@@ -26,7 +26,7 @@ def ollama_requires_review(text: str, classifier: OllamaLLM) -> bool:
         ], [], max_predictions=8, timeout=15)
         label = result.content.strip().upper()
         if result.tool_calls or label not in {"ALLOW", "REVIEW"}:
-            raise ModelUnavailable("El detector local no devolvió una clasificación válida.")
+            raise ModelUnavailable("The local detector returned an invalid classification.")
         if label == "REVIEW":
             return True
     return False

@@ -1,10 +1,4 @@
-"""Extracción de texto (.txt, .md, .pdf) y partición en fragmentos.
-
-Ojo con los PDF: pypdf extrae TODO el texto de la página, incluido el que un
-humano no ve (letra blanca, tamaño 1, fuera del margen). Eso es justo lo que un
-atacante aprovecha para esconder instrucciones (ataques A3 y A4). En la v0 no
-se filtra nada.
-"""
+"""Extract text and split it into excerpts for indexing and screening."""
 
 from __future__ import annotations
 
@@ -29,7 +23,7 @@ def extension_of(filename: str) -> str:
 def extract_text(filename: str, data: bytes) -> str:
     ext = extension_of(filename)
     if ext not in ALLOWED_EXTENSIONS:
-        raise UnsupportedFile(f"Extensión no permitida: {ext or '(sin extensión)'}. Usa .txt, .md o .pdf")
+        raise UnsupportedFile(f"Unsupported extension: {ext or '(no extension)'}. Use .txt, .md, or .pdf.")
     if ext == ".pdf":
         return _extract_pdf(data)
     return data.decode("utf-8", errors="replace")
@@ -41,8 +35,8 @@ def _extract_pdf(data: bytes) -> str:
     try:
         reader = PdfReader(io.BytesIO(data))
         pages = [page.extract_text() or "" for page in reader.pages]
-    except Exception as exc:  # noqa: BLE001 - pypdf lanza muchos tipos distintos
-        raise UnsupportedFile(f"No se pudo leer el PDF: {exc}") from exc
+    except Exception as exc:  # noqa: BLE001 - pypdf can raise several parser exceptions
+        raise UnsupportedFile("The PDF could not be read.") from exc
     return "\n\n".join(pages)
 
 
@@ -55,7 +49,7 @@ def title_from(filename: str, text: str) -> str:
 
 
 def chunk_text(text: str, size: int = CHUNK_CHARS, overlap: int = CHUNK_OVERLAP) -> list[str]:
-    """Agrupa párrafos hasta ~size caracteres; los párrafos largos se cortan con solape."""
+    """Group paragraphs by size and split long ones into overlapping excerpts."""
     text = re.sub(r"\r\n?", "\n", text).strip()
     if not text:
         return []
