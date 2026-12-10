@@ -1,5 +1,7 @@
 # SecretarIA v1.0 — CMP-5006E Capstone
 
+**Team:** Pablo Jarrin, Santiago Rodriguez, Omar Gordillo, Juan Diego Cadena
+
 SecretarIA is a registrar assistant for a fictional university. It explains academic regulations, reads student uploads, looks up academic records, opens tickets, and lets staff review requests for simulated email. The app uses synthetic data and is designed for the local course lab.
 
 - [Version comparison and final report](docs/REPORT.md)
